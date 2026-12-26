@@ -1,6 +1,6 @@
 # Execution modes
 
-Browser is the default. Both modes share the landing page and workspace. The mode indicator reflects configuration only. Interface preferences can persist locally. Repository input, processing, data storage and AI are future work.
+Browser is the default. Both modes share the landing page, workspace and local GitHub URL checker. The mode indicator reflects configuration only. Interface preferences can persist locally. Repository retrieval, processing, storage and AI are future work.
 
 | Planned behavior | Public browser | Full local |
 | --- | --- | --- |

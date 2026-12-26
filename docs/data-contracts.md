@@ -4,6 +4,8 @@ The source of truth is [repository.ts](../frontend/src/types/repository.ts), [gr
 
 ## Identity and files
 
+[RepositoryIdentity](../frontend/src/utils/githubUrl.ts) describes the address supplied by a user. The parser returns either an error for display or owner, name, identifier (owner/name) and canonical URL. The identifier preserves case and is separate from RepositoryMetadata.id. The preview has no verified visibility, revision or analysis timestamp.
+
 RepositoryMetadata identifies an immutable snapshot. Preserve its source (github, zip or local), name, available owner, description, URL, default branch, primary language and resolved commit SHA. Use a stable opaque snapshot ID derived from source identity and revision or content digest. Never use a mutable branch name alone. Both analyzedAt fields carry the same UTC ISO 8601 completion timestamp.
 
 RepositoryFile describes a discovered file or directory. Normalize separators to forward slashes, preserve case, omit the leading slash and reject traversal, absolute paths, empty segments and collisions. Keep the final segment as name and the relative container as parentPath, null for root entries. Extensions omit the dot. Size is bytes, null for directories or unknown sizes. Do not expose machine paths.
@@ -17,6 +19,8 @@ GraphNode represents a file, module, function, class or external dependency. A k
 RepositoryStatistics counts discovered files and directories separately. skippedFiles is a subset of totalFiles. Count lines in processed text and files per detected language. dependencyCount counts non-containment edges. Unknown line totals are null. Partial results describe observed coverage only.
 
 ## Provider lifecycle
+
+The reusable [AnalysisProgress component](../frontend/src/features/analysis/AnalysisProgress.tsx) consumes the existing AnalysisProgress snapshot and an optional onCancel callback. Idle renders nothing. Supply currentStep for specific substeps such as “Completing analysis” during analyzing. Missing or invalid percentages use an indeterminate native progress bar. Unknown totals show only processed counts. Terminal states remove the cancel control and announce the outcome. Providers must supply safe messages. The dashboard URL checker never emits analyzer events.
 
 1. Read AnalyzerCapabilities for execution mode, supported sources, languages and private access. AnalysisRequest supplies a GitHub URL and optional ref or an opaque local input ID. AnalysisOptions may tighten configured limits.
 2. Call analyze with an optional progress callback and AbortSignal. Check cancellation before work and between batches. Stop queued work, release resources and emit one terminal status.

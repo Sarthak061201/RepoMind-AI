@@ -10,6 +10,10 @@ There are no import endpoints, storage services, AI calls, application analytics
 
 ## Public and local boundaries
 
+Repository URL validation is local and limited to 512 input characters. It accepts only github.com and www.github.com over HTTPS, supplying HTTPS when omitted. Explicit ports, credentials, encoded paths, backslashes, dot segments, extra path components, queries, fragments and known GitHub site routes are rejected. The site route list is a heuristic. A syntactically valid path may still point to a missing, private or non-repository page.
+
+The dashboard keeps the entry in component memory. It never includes the value in route parameters, telemetry, logs or preference storage. Do not paste credentials. Input containing @ is discarded. Only a validated canonical address can be opened or copied from the preview. Opening sends a request to GitHub. Copying may leave the address in system clipboard history even after clearing the form.
+
 The page reads public Vite settings only. In browser mode the local API origin is null. Local mode accepts loopback origins only. Neither setting initiates a request. Keep FastAPI and any future local model server private. Never add the public site to local CORS defaults.
 
 Future GitHub retrieval must parse HTTPS URLs, reject credentials and unexpected hosts, construct approved API paths from validated segments and limit redirects. Respect CORS failures. Never create an open proxy. Public visibility does not imply redistribution rights. GitHub can observe repository requests and the client's network address.

@@ -13,14 +13,20 @@ Phase 2 is in progress. Select **Open Workspace** on the landing page to reach t
 | Route | Available today |
 | --- | --- |
 | / | Landing page and project links |
-| /dashboard | Empty workspace, tool links and privacy information |
+| /dashboard | Local GitHub URL check, repository identity preview, tool links and privacy information |
 | /explorer, /graph, /impact, /security, /assistant | Planned feature descriptions and return navigation |
 | /settings | Dark, light or system appearance, desktop sidebar width, configuration and preference reset |
 | /help | FAQ and documentation links |
 
 The desktop sidebar collapses to icons. Below 1024 CSS pixels, use the menu button and Escape to open and close navigation. The theme button switches between dark and light. Choose System in Settings to follow device changes. Only theme and sidebar choices persist in local storage. With storage blocked, changes last for the current page session.
 
-Planned work includes authorized GitHub and ZIP imports, file browsing, symbol extraction, dependency visualization, complexity metrics, repository statistics, what-if analysis and review of existing Dependabot alerts. Optional local AI assistance will come after the analysis data is ready. There is no repository input or AI runtime today.
+### Check a repository URL
+
+On the dashboard, paste a public repository homepage or choose the example to fill the field. Press Enter or select **Check URL**. Supported forms include `https://github.com/owner/project`, a trailing slash or `.git` suffix, `www.github.com/owner/project` and `github.com/owner/project`. Surrounding whitespace is trimmed. The preview preserves capitalization and shows the owner, repository name and canonical HTTPS URL.
+
+This checks syntax only. It cannot establish existence, visibility or access. No request is made during validation. **Copy URL** writes the normalized address to the clipboard. **Open on GitHub** explicitly navigates to GitHub. Editing clears the preview. Clearing or leaving the dashboard discards the input.
+
+The [progress component](frontend/src/features/analysis/AnalysisProgress.tsx) is ready for future analyzer events. A valid URL starts no analysis. Planned work includes authorized GitHub and ZIP imports, file browsing, symbol extraction, dependency visualization, complexity metrics, repository statistics, what-if analysis and review of existing Dependabot alerts. Optional local AI assistance will come after the analysis data is ready.
 
 ## Structure and stack
 

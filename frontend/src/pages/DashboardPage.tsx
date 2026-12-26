@@ -1,21 +1,13 @@
-import { ChevronRight, History, LockKeyhole, BookOpen } from 'lucide-react'
+import { ChevronRight, History, LockKeyhole } from 'lucide-react'
 import { tools } from '../config/navigation'
 import { icons, Link } from '../components/Navigation'
-import folder from '../folder.svg'
+import { RepositoryInput } from '../features/repository/RepositoryInput'
 
 export default function DashboardPage() {
   return <>
     <h1>Repository Dashboard</h1>
     <p className="intro">Explore source files, understand dependencies and assess the impact of code changes.</p>
-    <section className="panel repo">
-      <div>
-        <div className="label text-mint">Repository workspace</div>
-        <h2>No repository selected</h2>
-        <p>Repository import will allow you to explore a public GitHub project directly from your browser.</p>
-        <Link href="/help" className="more"><BookOpen size={16} />Explore the guide<ChevronRight size={15} /></Link>
-      </div>
-      <img alt="" src={folder} />
-    </section>
+    <RepositoryInput />
     <div className="dashboard-grid">
       <section>
         <h2>Workspace tools</h2>
