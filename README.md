@@ -1,0 +1,109 @@
+# RepoMind AI
+
+**Understand your codebase before you change it.**
+
+RepoMind AI is a local-first repository intelligence project. When imports span hundreds of files, following a call or estimating the effects of an edit can take longer than writing the change. The goal is to turn a repository into a navigable map with evidence tied to source locations.
+
+## Status · 0.1.0 · Under development
+
+The planned public website will let visitors paste an authorized public GitHub URL and analyze it in their browser without installing Python, Node.js, Git or a model. Full local mode will add private inputs and heavier analysis through FastAPI.
+
+Today the responsive landing page runs standalone. Phase 1 includes validated frontend settings, shared TypeScript contracts, configuration tests and an independent FastAPI service with tested metadata and health endpoints. Neither analyzer exists yet. No public site has been deployed.
+
+Planned work includes authorized GitHub and ZIP imports, file browsing, symbol extraction, dependency visualization, complexity metrics, repository statistics, what-if analysis and review of existing Dependabot alerts. Optional local AI assistance will come after the analysis data is ready. There is no repository input or AI runtime today.
+
+## Structure and stack
+
+| Path | Role |
+| --- | --- |
+| frontend/src | React, strict TypeScript, Tailwind CSS and Lucide, served by Vite and checked with ESLint |
+| frontend/public | Notices for distributed browser assets |
+| backend/app/core | Pydantic Settings and root environment loading |
+| backend/app/main.py | FastAPI application, project metadata and Uvicorn entry point |
+| backend/app/api/v1 | Versioned JSON routes and Pydantic response models |
+| backend/tests | Pytest and HTTPX in-process checks |
+| docs | Architecture, roadmap, safeguards and developer handover |
+
+One React interface will consume the same [data contracts](docs/data-contracts.md) in both [execution modes](docs/execution-modes.md). See the [architecture](docs/architecture.md) and [static deployment proposal](docs/deployment.md).
+
+## Windows quick start
+
+Use PowerShell from the project root with Git, Python 3.14 and Node.js 24 LTS with npm 11. Tested with Python 3.14.2, Node 24.13.0 and npm 11.6.2. Installations require package registry access. No paid account, database, credentials or model is required.
+
+### Install the frontend
+
+Only Node.js and npm are needed to run the page from an existing checkout.
+
+```powershell
+npm.cmd ci --prefix frontend
+if (-not (Test-Path frontend\.env)) { Copy-Item frontend\.env.example frontend\.env }
+```
+
+### Install the optional backend
+
+```powershell
+python -m venv backend\.venv
+.\backend\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+The virtual environment can be used directly without activation. For runtime only, install backend/requirements.txt instead. Both lists use the Windows-tested version constraints in backend/requirements.lock.
+
+### Frontend · terminal 1
+
+```powershell
+Set-Location .\frontend
+npm.cmd run dev
+```
+
+Open [localhost:5173](http://localhost:5173). Vite fails if that port is occupied to keep the configured origin consistent.
+
+### Optional backend · terminal 2
+
+```powershell
+Set-Location .\backend
+.\.venv\Scripts\python.exe -m app.main
+```
+
+| GET | Expected result |
+| --- | --- |
+| [Project](http://127.0.0.1:8000/) | Project name, version and running status |
+| [Health](http://127.0.0.1:8000/api/v1/health) | Healthy service and version |
+| [Swagger UI](http://127.0.0.1:8000/docs) | Interactive development reference |
+| [OpenAPI](http://127.0.0.1:8000/openapi.json) | Local JSON specification |
+
+Stop each process with Ctrl+C. [FastAPI's default Swagger page](https://fastapi.tiangolo.com/how-to/custom-docs-ui-assets/) requests external assets. Use the JSON specification offline. The API itself and the landing page require no external runtime service.
+
+### Configuration
+
+The [frontend example](frontend/.env.example) contains public build settings. Browser mode is the default. Selecting local mode prepares a loopback origin but starts no connection. AI is disabled by default and the flag cannot activate a model. See [execution modes](docs/execution-modes.md) for limits and validation. Restart Vite or rebuild after changes.
+
+The backend reads the optional root [.env.example](.env.example) copy named .env regardless of the shell location. Process variables take precedence. Restart after edits.
+
+- APP_NAME and APP_VERSION identify the service. APP_ENV accepts development, test or production. Only development enables docs and permits DEBUG, which defaults to false.
+- BACKEND_HOST must be loopback. BACKEND_PORT defaults to 8000. LOG_LEVEL controls Uvicorn logging.
+- FRONTEND_URL is one local browser origin without a trailing slash. Keep it aligned with Vite. The frontend has no access to backend settings. Never put secrets in VITE_ variables.
+
+### Validate from the root
+
+Use default metadata for the response contract tests.
+
+```powershell
+.\backend\.venv\Scripts\python.exe -m pytest backend\tests
+.\backend\.venv\Scripts\python.exe -m pip check
+npm.cmd --prefix frontend run lint
+npm.cmd --prefix frontend test
+npm.cmd --prefix frontend run typecheck
+npm.cmd --prefix frontend run build
+npm.cmd --prefix frontend audit
+```
+
+## Privacy and participation
+
+Keep code local. Never run imported code, install its dependencies or commit imported data. The application includes no analytics. Read the [security design](docs/security.md), [reporting guidance](SECURITY.md) and [responsible AI plan](docs/responsible-ai.md).
+
+The [roadmap](docs/roadmap.md) puts browser ingestion and analysis before advanced backend features. See [contributing](CONTRIBUTING.md) for change and review expectations.
+
+## License pending
+
+The maintainers have not selected a project license. Public visibility does not grant general reuse or redistribution rights. See [third-party notices](THIRD_PARTY_NOTICES.md) for dependency terms.

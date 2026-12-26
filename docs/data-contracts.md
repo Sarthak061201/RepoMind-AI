@@ -1,0 +1,27 @@
+# Shared analysis contracts
+
+The source of truth is [repository.ts](../frontend/src/types/repository.ts), [graph.ts](../frontend/src/types/graph.ts), [analysis.ts](../frontend/src/types/analysis.ts) and the [provider interface](../frontend/src/services/interfaces/repository-analyzer.ts). These are compile-time agreements. Future adapters must validate external JSON and worker messages at runtime.
+
+## Identity and files
+
+RepositoryMetadata identifies an immutable snapshot. Preserve its source (github, zip or local), name, available owner, description, URL, default branch, primary language and resolved commit SHA. Use a stable opaque snapshot ID derived from source identity and revision or content digest. Never use a mutable branch name alone. Both analyzedAt fields carry the same UTC ISO 8601 completion timestamp.
+
+RepositoryFile describes a discovered file or directory. Normalize separators to forward slashes, preserve case, omit the leading slash and reject traversal, absolute paths, empty segments and collisions. Keep the final segment as name and the relative container as parentPath, null for root entries. Extensions omit the dot. Size is bytes, null for directories or unknown sizes. Do not expose machine paths.
+
+Entry, node and edge IDs are opaque and unique within their respective collections in a snapshot. Derive them deterministically from normalized paths, symbol kind and location, or endpoint IDs and relation kind. Distinguish duplicate symbols and parallel edges. Do not use array offsets or display labels as identity.
+
+## Graph and counts
+
+GraphNode represents a file, module, function, class or external dependency. A known filePath refers to a file entry. GraphEdge connects existing node IDs. The source imports, calls, extends, contains or depends on the target. Metadata holds optional scalar annotations. DependencyGraph can be empty or cyclic.
+
+RepositoryStatistics counts discovered files and directories separately. skippedFiles is a subset of totalFiles. Count lines in processed text and files per detected language. dependencyCount counts non-containment edges. Unknown line totals are null. Partial results describe observed coverage only.
+
+## Provider lifecycle
+
+1. Read AnalyzerCapabilities for execution mode, supported sources, languages and private access. AnalysisRequest supplies a GitHub URL and optional ref or an opaque local input ID. AnalysisOptions may tighten configured limits.
+2. Call analyze with an optional progress callback and AbortSignal. Check cancellation before work and between batches. Stop queued work, release resources and emit one terminal status.
+3. AnalysisProgress moves from idle through validating, fetching, parsing and analyzing as applicable. Report currentStep, processed file count, total and optional message. Percentage ranges from 0 to 100. Use null for indeterminate totals or percentages.
+4. Resolve completed runs with AnalysisResult containing metadata, inventory, graph, statistics, warnings and time. Set partial when relevant data was skipped or unavailable. Include a warning code, safe message, severity and optional path. Completion describes the run, not guaranteed graph completeness.
+5. Reject unusable runs with AnalysisError and failed status. Cancellation uses cancelled for both code and status. Surface safe messages and retryability. Never expose stack traces or tokens. TypeScript does not enforce promise rejection shapes, so narrow unknown errors at the boundary.
+
+Omit optional fields when inapplicable. Use null for explicitly unavailable values and zero only for a measured zero. Do not invent edges, counts or source references.

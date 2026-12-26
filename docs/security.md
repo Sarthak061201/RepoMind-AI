@@ -1,0 +1,25 @@
+# Security design
+
+## Current controls
+
+Both servers default to loopback. The API permits one configured local browser origin and GET for CORS, without credentials. CORS limits browser access to responses and provides no authentication. Keep the services off public networks. Development docs and optional debug output are disabled outside development. Leave debug off when handling sensitive data.
+
+There are no import endpoints, storage services, AI calls, application analytics or credential requirements. Ignore rules reduce accidental commits but cannot protect files already tracked. Inspect staged changes before publishing. Swagger UI loads third-party assets in development. Use /openapi.json to avoid those requests.
+
+## Public and local boundaries
+
+The page reads public Vite settings only. In browser mode the local API origin is null. Local mode accepts loopback origins only. Neither setting initiates a request. Keep FastAPI and any future local model server private. Never add the public site to local CORS defaults.
+
+Future GitHub retrieval must parse HTTPS URLs, reject credentials and unexpected hosts, construct approved API paths from validated segments and limit redirects. Respect CORS failures. Never create an open proxy. Public visibility does not imply redistribution rights. GitHub can observe repository requests and the client's network address.
+
+Keep browser data in memory by default. Before enabling IndexedDB, require retention controls, handle eviction, isolate snapshots and offer deletion of persisted records and caches. Avoid repository identifiers in public URLs, analytics and logs. Cancel outstanding requests and release worker buffers on deletion.
+
+## Requirements before handling repositories
+
+- **Untrusted input.** Treat files, comments, manifests and filenames as data. Never import modules, execute scripts or hooks, install dependencies or follow repository-provided commands. Escape rendered text and bound file sizes, parsing time and memory.
+- **ZIP extraction.** Validate signatures, entry count, nesting, compression ratio and actual bytes written. Reject absolute paths, traversal, device names, alternate streams, links and normalized path collisions. Resolve every target inside a fresh private directory, prevent overwrites and remove partial output on failure. Follow [OWASP upload guidance](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html).
+- **Access.** Require authorization for each repository and alert scope. Restrict hosts and redirects, prefer read-only grants, respect GitHub terms and never republish private content. [GitHub REST limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) typically allow 60 public requests per IP per hour without authentication or 5,000 per authenticated user per hour. Inspect response headers, respect secondary limits and Retry-After, and stop on revoked access. No integration exists today.
+- **Credentials.** Prefer short-lived credentials and an OS credential store. Keep tokens out of client bundles, URLs, tracebacks, logs and Git. Revoke exposed grants. Validate every request against explicit types, lengths, allowed operations and repository ownership.
+- **Storage and deletion.** Keep each snapshot in a private per-user area outside the checkout and web root. On deletion cancel jobs and remove archives, source, metadata, graphs, caches, temporary files and future indexes. Verify cleanup, report failures and allow retry. Set retention rules for backups before creating them.
+- **Audit.** Record action, time, opaque resource ID and outcome with bounded retention and access controls. Exclude source, full paths, prompts, secrets and unnecessary personal data. Include audit identifiers in deletion reviews.
+- **Dependencies.** Review lock diffs, license files and advisories on every update. Run npm audit and check exact Python releases against PyPI advisory data. Registry checks disclose package metadata. Investigate findings before upgrades and rerun tests. A clean scan cannot establish safety.
