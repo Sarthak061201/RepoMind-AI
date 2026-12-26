@@ -4,6 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#090d14" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <script>
+      try {
+        const theme = localStorage.getItem('repomind.theme')
+        if (theme === 'light' || (theme === 'system' && matchMedia('(prefers-color-scheme: light)').matches)) {
+          document.documentElement.dataset.theme = 'light'
+        }
+      } catch { /* Storage can be blocked. The default is dark. */ }
+    </script>
+    <style>html{background:#090d14}html[data-theme="light"]{background:#f5f7fa}</style>
     <title>RepoMind AI | Local repository intelligence</title>
   </head>
   <body>

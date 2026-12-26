@@ -4,6 +4,8 @@
 
 Both servers default to loopback. The API permits one configured local browser origin and GET for CORS, without credentials. CORS limits browser access to responses and provides no authentication. Keep the services off public networks. Development docs and optional debug output are disabled outside development. Leave debug off when handling sensitive data.
 
+The workspace stores only interface choices in localStorage under `repomind.theme` and `repomind.sidebar`. Reset removes just these keys. Blocked storage leaves in-memory controls available. No repository data is saved.
+
 There are no import endpoints, storage services, AI calls, application analytics or credential requirements. Ignore rules reduce accidental commits but cannot protect files already tracked. Inspect staged changes before publishing. Swagger UI loads third-party assets in development. Use /openapi.json to avoid those requests.
 
 ## Public and local boundaries

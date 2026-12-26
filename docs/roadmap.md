@@ -1,11 +1,15 @@
 # Development roadmap
 
-**Current milestone · Phase 1 complete.** The landing page and API run independently. The architecture defines two providers. Their implementations are upcoming. Phase 2 has not started.
+**Current milestone · Phase 2 IN PROGRESS.** The landing page and workspace run independently of the API.
+
+- Complete in Phase 2 — dashboard layout, sidebar navigation, responsive application shell, theme switching, settings and help.
+- Pending in Phase 2 — repository URL input, analysis progress interface and public preview deployment.
+- Pending in Phase 3 — actual repository retrieval.
 
 | Phase | Status | Scope |
 | --- | --- | --- |
 | 1. Foundation | Complete | Monorepo, React landing page, FastAPI metadata and health, dual execution design, shared contracts, centralized settings and tests |
-| 2. Frontend experience | Next | Responsive dashboard, layout, navigation, URL input, progress UI and initial public preview |
+| 2. Frontend experience | IN PROGRESS | Responsive dashboard, layout, navigation, URL input, progress UI and initial public preview |
 | 3. Repository ingestion | Planned | GitHub URL validation, public metadata and files, rate limits, filtering, size budgets, cancellation and errors |
 | 4. Browser static analysis | Planned | Web Workers, Tree-sitter WASM, language detection, multilingual imports, functions, classes and unsupported-language fallback |
 | 5. Graph engine | Planned | Graph construction, dependency resolution, traversal, interactive visualization, node inspection, search, filters and export |

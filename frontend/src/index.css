@@ -1,34 +1,69 @@
 @import "tailwindcss";
+@import "./workspace.css";
 
 @theme {
   --color-base: #090d14;
+  --color-sidebar: #0d121b;
   --color-panel: #101722;
+  --color-raised: #162030;
   --color-line: #253044;
   --color-mint: #2dd4bf;
   --color-sky: #38bdf8;
   --color-muted: #a2b1c6;
+  --color-ink: #f8fafc;
+}
+
+:root { color-scheme: dark; }
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-base: #f5f7fa;
+  --color-sidebar: #fbfcfd;
+  --color-panel: #fff;
+  --color-raised: #eef3f8;
+  --color-line: #d7dfe8;
+  --color-mint: #007568;
+  --color-sky: #036899;
+  --color-muted: #52647a;
+  --color-ink: #132033;
 }
 
 body {
-  @apply bg-base font-sans text-slate-50;
-  color-scheme: dark;
+  @apply bg-base font-sans text-ink antialiased;
+  --tint: color-mix(in srgb, var(--color-mint) 11%, transparent);
 }
 
-.wrap {
-  width: min(90%, 1160px);
-  margin-inline: auto;
-}
-
-.label {
-  @apply font-mono text-xs font-medium uppercase tracking-[0.13em];
-}
-
-h1 {
+button, summary { cursor: pointer; }
+a, button { transition: background-color .15s, color .15s; }
+:focus-visible { outline: 2px solid var(--color-mint); outline-offset: 2px; }
+main:focus { outline: none; }
+svg { flex-shrink: 0; }
+.wrap { width: min(90%, 1160px); margin-inline: auto; }
+.label { @apply font-mono text-xs font-medium uppercase tracking-[0.13em]; }
+.landing h1 {
   font-size: clamp(2rem, 9.9vw, 4.5rem);
   letter-spacing: -0.055em;
   line-height: 1.06;
 }
-
 @media (min-width: 48rem) {
-  h1 { font-size: min(5.6vw, 4.5rem); }
+  .landing h1 { font-size: min(5.6vw, 4.5rem); }
+}
+.brand { display: inline-flex; align-items: center; gap: 9px; font-size: 19px; font-weight: 650; letter-spacing: -.04em; min-height: 44px; }
+.button, .icon-button, .github {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 8px;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.button { padding: 0 16px; background: var(--color-panel); border: 1px solid var(--color-line); }
+.icon-button { width: 44px; flex: none; }
+.icon-button svg { width: 19px; }
+.button:hover, .icon-button:hover, .github:hover { background: var(--color-raised); color: var(--color-ink); }
+.button.primary { background: var(--color-mint); color: var(--color-base); border-color: transparent; }
+.button.primary:hover { filter: brightness(1.08); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
 }

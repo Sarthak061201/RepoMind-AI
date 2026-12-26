@@ -8,7 +8,17 @@ RepoMind AI is a local-first repository intelligence project. When imports span 
 
 The planned public website will let visitors paste an authorized public GitHub URL and analyze it in their browser without installing Python, Node.js, Git or a model. Full local mode will add private inputs and heavier analysis through FastAPI.
 
-Today the responsive landing page runs standalone. Phase 1 includes validated frontend settings, shared TypeScript contracts, configuration tests and an independent FastAPI service with tested metadata and health endpoints. Neither analyzer exists yet. No public site has been deployed.
+Phase 2 is in progress. Select **Open Workspace** on the landing page to reach the repository dashboard. Navigation, settings and help work without FastAPI. The independent API still provides metadata and health checks. Neither analyzer exists yet. No public site has been deployed.
+
+| Route | Available today |
+| --- | --- |
+| / | Landing page and project links |
+| /dashboard | Empty workspace, tool links and privacy information |
+| /explorer, /graph, /impact, /security, /assistant | Planned feature descriptions and return navigation |
+| /settings | Dark, light or system appearance, desktop sidebar width, configuration and preference reset |
+| /help | FAQ and documentation links |
+
+The desktop sidebar collapses to icons. Below 1024 CSS pixels, use the menu button and Escape to open and close navigation. The theme button switches between dark and light. Choose System in Settings to follow device changes. Only theme and sidebar choices persist in local storage. With storage blocked, changes last for the current page session.
 
 Planned work includes authorized GitHub and ZIP imports, file browsing, symbol extraction, dependency visualization, complexity metrics, repository statistics, what-if analysis and review of existing Dependabot alerts. Optional local AI assistance will come after the analysis data is ready. There is no repository input or AI runtime today.
 

@@ -27,6 +27,14 @@ Use [public defaults](execution-modes.md) with VITE_EXECUTION_MODE=browser and V
 
 ## Browser and network constraints
 
+### Client-side routing
+
+The app uses browser history at the origin root. Serve existing files first. Internally rewrite remaining HTML navigation requests to /index.html with status 200, preserving the requested path. Keep missing assets and API requests out of this fallback. A redirect to / would lose the active route. A subdirectory deployment also needs router path handling and a matching Vite base.
+
+Before publishing, open /dashboard and /settings directly, refresh each and exercise Back and Forward. Verify an unknown path renders the application's 404 view. A static fallback may return HTTP 200 for that view. A host without rewrite support needs a separate routing strategy.
+
+### Resource handling
+
 - Test the [Vite build target](https://vite.dev/guide/build) in current Chrome, Firefox, Edge and Safari including mobile. Feature-detect workers, WebAssembly and optional storage. Explain missing capabilities and allow cancellation.
 - Future workers should load same-origin modules. Serve grammar binaries as application/wasm, verify asset paths and test CSP for WASM compilation. Evaluate isolation headers before using shared memory. Review each grammar's license and size.
 - [GitHub REST supports CORS](https://docs.github.com/en/rest/using-the-rest-api/using-cors-and-jsonp-to-make-cross-origin-requests). Test each endpoint and redirect from the deployed origin. Archive and raw hosts may differ. Stop with a useful error when access is blocked.

@@ -1,6 +1,6 @@
 # Execution modes
 
-Browser is the default. Today both settings show the same landing page. Configuration and contracts exist, while input, processing, storage and AI are future work.
+Browser is the default. Both modes share the landing page and workspace. The mode indicator reflects configuration only. Interface preferences can persist locally. Repository input, processing, data storage and AI are future work.
 
 | Planned behavior | Public browser | Full local |
 | --- | --- | --- |
