@@ -2,13 +2,13 @@ import { SourceAnalysis } from '../features/analysis/SourceAnalysis'
 import { ChevronRight, LockKeyhole } from 'lucide-react'
 import { tools } from '../config/navigation'
 import { icons, Link } from '../components/Navigation'
-import { RepositoryInput } from '../features/repository/RepositoryInput'
+import { RepositoryImport } from '../features/ingestion/RepositoryImport'
 
 export default function DashboardPage() {
   return <>
     <h1>Repository Dashboard</h1>
-    <p className="intro">Review public GitHub repository details and activity.</p>
-    <RepositoryInput />
+    <p className="intro">Choose a public repository or local ZIP you are authorized to analyze.</p>
+    <RepositoryImport />
     <SourceAnalysis />
     <div className="dashboard-grid">
       <section>
@@ -29,7 +29,7 @@ export default function DashboardPage() {
         <aside className="privacy">
           <LockKeyhole size={17} className="text-mint" />
           <div><h3>Browser privacy</h3>
-            <p>Only selected eligible files are requested from GitHub. Source previews stay in memory.</p>
+            <p>ZIP contents stay in this browser. GitHub retrieval uses public API requests. Clear the workspace to discard source and results.</p>
           </div>
         </aside>
       </section>

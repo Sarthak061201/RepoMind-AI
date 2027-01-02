@@ -15,6 +15,7 @@ let busy = false
 async function processFile(data: unknown): Promise<Reply> {
   if (busy || !validRequest(data)) return { type: 'ERROR' }
   const { jobId, repositoryId, treeSha, path, blobSha } = data
+  if (!job && data.budget) Object.assign(budget, data.budget)
   job ??= { jobId, repositoryId, treeSha }
   if (job.jobId !== jobId || job.repositoryId !== repositoryId || job.treeSha !== treeSha) return { type: 'ERROR' }
   const ticket = { jobId, repositoryId, treeSha, path, blobSha }

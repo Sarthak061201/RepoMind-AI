@@ -1,3 +1,6 @@
+import { zipLimits } from '../services/ingestion/ingestionLimits.ts'
+import { zipProvider, ZipError } from '../services/ingestion/zipProvider.ts'
+import { planRepository } from '../services/ingestion/plan.ts'
 import { createAnalysisController } from '../services/analysis/analysisController.ts'
 import { createRepositoryService, type MetadataState } from '../services/github/repositoryService.ts'
 import { createTreeService, type TreeState } from '../services/github/repositoryTreeService.ts'
@@ -14,6 +17,10 @@ export interface Position {
 }
 
 interface Workspace {
+  mode: 'zip' | 'github'
+  archive?: { name: string; size: number }
+  inspecting?: boolean
+  error?: string
   value: string
   metadata: MetadataState
   tree: TreeState
@@ -35,7 +42,7 @@ export function tabLabel(node: TreeNode, tabs: TreeNode[]) {
 }
 
 export function createWorkspace() {
-  let state: Workspace = { value: '', metadata: { status: 'idle' }, tree: { status: 'idle' }, ...emptySnapshot() }
+  let state: Workspace = { mode: 'github', value: '', metadata: { status: 'idle' }, tree: { status: 'idle' }, ...emptySnapshot() }
   const analysis = createAnalysisController()
   const listeners = new Set<() => void>()
   const positions = new Map<TreeNode, Position>()
@@ -79,10 +86,54 @@ export function createWorkspace() {
     update({ metadata: next })
   })
 
+  let selected: File | undefined
+  let inspection: AbortController | undefined
+  function cancelImport() {
+    if (inspection) {
+      selected = undefined
+      update({ archive: undefined })
+      inspection.abort()
+    }
+    inspection = undefined
+    update({ inspecting: false })
+  }
   function clear() {
+    cancelImport()
+    selected = undefined
     trees.reset(true)
     metadata.reset(true)
-    update({ value: '' })
+    update({ value: '', archive: undefined, error: undefined })
+  }
+
+  function choose(file: File) {
+    clear()
+    if (!/\.zip$/i.test(file.name) || !file.size || file.size > zipLimits.upload) {
+      update({ error: 'Choose a nonempty .zip file up to 50 MiB.' })
+      return
+    }
+    selected = file
+    update({ archive: { name: file.name, size: file.size } })
+  }
+
+  async function loadZip() {
+    if (!selected || inspection || state.mode !== 'zip' || state.tree.tree) return
+    inspection = new AbortController()
+    const { signal } = inspection
+    update({ inspecting: true, error: undefined })
+    try {
+      const provider = await zipProvider(selected, signal)
+      if (signal.aborted) return provider.dispose()
+      sources = createSourceService(provider, provider.tree, receive, () => {})
+      selected = undefined
+      update({ tree: { status: 'success', tree: provider.tree } })
+    } catch (error) {
+      if (!signal.aborted) update({ error: error instanceof ZipError ? error.message : 'Cannot open this ZIP in the browser.' })
+    } finally {
+      if (!signal.aborted) {
+        inspection = undefined
+        update({ inspecting: false })
+      }
+    }
   }
 
   function select(node: TreeNode, cacheOnly = false) {
@@ -92,7 +143,7 @@ export function createWorkspace() {
       return
     }
     update({ notice: '' })
-    return sources?.select(node, cacheOnly)
+    return sources?.select(node, cacheOnly && !node.local)
   }
 
   function close(node?: TreeNode) {
@@ -131,7 +182,18 @@ export function createWorkspace() {
       listeners.add(listener)
       return () => { listeners.delete(listener) }
     },
-    analysis,
+    analysis, choose, loadZip, cancelImport,
+    switchMode(mode: Workspace['mode']) {
+      if (state.mode === mode) return
+      clear()
+      update({ mode })
+    },
+    plan(scope: string, resume: boolean) {
+      if (sources) return planRepository(sources.provider, sources.references(), scope, resume ? analysis.snapshot() : undefined)
+    },
+    analyzeRepository(scope = '', resume = false, requestLimit = Infinity) {
+      if (sources && state.tree.tree) analysis.start(state.tree.tree, sources, sources.provider, scope, resume, requestLimit)
+    },
     analyze() {
       if (sources && state.tree.tree) analysis.start(state.tree.tree, sources)
     },

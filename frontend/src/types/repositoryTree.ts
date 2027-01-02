@@ -3,6 +3,7 @@ import type { RepositoryFile } from './repository'
 export interface TreeNode extends Omit<RepositoryFile, 'type'> {
   type: RepositoryFile['type'] | 'symlink' | 'submodule'
   sha: string | null
+  local?: true
   mode: string | null
   depth: number
   children: TreeNode[]
@@ -10,11 +11,11 @@ export interface TreeNode extends Omit<RepositoryFile, 'type'> {
 }
 
 export interface RepositoryTree {
-  repositoryId: number
-  owner: string
+  repositoryId: number | string
+  owner: string | null
   repositoryName: string
-  branch: string
-  treeSha: string
+  branch: string | null
+  treeSha: string | null
   commitSha: null
   fetchedAt: string
   rootNodes: TreeNode[]

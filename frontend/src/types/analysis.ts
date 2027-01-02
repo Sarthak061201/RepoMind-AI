@@ -26,8 +26,8 @@ export interface AnalysisProgress {
 
 export interface JobIdentity {
   jobId: number
-  repositoryId: number
-  treeSha: string
+  repositoryId: number | string
+  treeSha: string | null
 }
 
 export interface Measurements {
@@ -40,8 +40,16 @@ export interface Measurements {
   averageLine: number
 }
 
+export interface FileIssue {
+  path: string
+  ingestion: 'failed' | 'skipped' | 'retrieved'
+  statistics: 'skipped' | 'failed'
+}
+
 export interface FileStatistics extends Measurements {
-  blobSha: string
+  ingestion: 'retrieved'
+  statistics: 'completed'
+  blobSha: string | null
   parsing: FileParsingResult
   symbols: FileSymbolResult
   path: string
@@ -58,6 +66,12 @@ export interface SourceRun extends JobIdentity {
   syntax: ParsingSummary
   index: WorkspaceSymbolIndex
   eligibleTreeFiles: number
+  scope?: string
+  phase: 'retrieving' | 'processing'
+  issues: FileIssue[]
+  retrievedFiles: number
+  reservedBytes: number
+  requests: number
   queuedFiles: number
   processedFiles: number
   skippedFiles: number

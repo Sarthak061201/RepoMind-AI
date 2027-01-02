@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { ArrowUpRight, CircleDot, Eye, GitFork, RefreshCw, Star, X } from 'lucide-react'
 import { External, Link } from '../../components/Navigation'
-import type { Limits } from '../../services/github/githubClient'
+import { sharedLimits, subscribeLimits, type Limits } from '../../services/github/githubClient'
 import type { GitHubRepositoryDetails } from '../../types/repository'
 import { calendar, compact, formatSize, statistics } from '../../utils/repositoryFormat'
 import { RepositoryTree } from './RepositoryTree'
@@ -69,11 +69,16 @@ export function RepositoryOverview({ details: repo, limits, metadataCached, onRe
     </div>
     <footer className="mt-4 flex flex-wrap justify-between gap-1 text-muted">
       <span>{!metadataCached ? 'Fetched' : 'Cached · Fetched'} {new Date(repo.fetchedAt).toLocaleString()}</span>
-      {limits?.remaining != null && limits.limit && limits.remaining <= limits.limit ?
-        <span>GitHub API requests remaining: {limits.remaining} / {limits.limit}
-          {limits.remaining === 0 && limits.resetAt && ' · Resets ' + new Date(limits.resetAt).toLocaleString()}
-        </span> : null}
+      <Quota fallback={limits} />
     </footer>
     <RepositoryTree />
   </section>
+}
+
+function Quota({ fallback }: { fallback: Limits | null }) {
+  const limits = useSyncExternalStore(subscribeLimits, sharedLimits) ?? fallback
+  if (limits?.remaining == null) return null
+  return <span>GitHub API requests remaining: {limits.remaining}{limits.limit && ' / ' + limits.limit}
+    {limits.remaining === 0 && limits.resetAt && ' · Resets ' + new Date(limits.resetAt).toLocaleString()}
+  </span>
 }

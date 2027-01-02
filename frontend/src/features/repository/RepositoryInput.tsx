@@ -73,7 +73,7 @@ export function RepositoryInput() {
         {state.status === 'cancelled' && <p className="mt-3">Request cancelled.</p>}
         {state.status === 'success' && <>
           <p className="valid"><CircleCheck size={16} />Repository loaded successfully</p>
-          <p className="text-[13px]">Load the file tree and open eligible files to analyze their structure.</p>
+          <p className="text-[13px]">Load the file tree to estimate analysis coverage.</p>
         </>}
       </div>
       {loading && <button className="button mt-2" type="button" onClick={service.cancel}>Cancel</button>}

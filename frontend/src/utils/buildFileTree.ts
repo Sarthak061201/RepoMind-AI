@@ -43,36 +43,50 @@ export async function buildFileTree(data: unknown, repo: GitHubRepositoryDetails
       !('tree' in data) || !Array.isArray(data.tree) || !('truncated' in data) || typeof data.truncated !== 'boolean') {
     throw new GitHubError('invalid')
   }
+  return assembleTree(data.tree, {
+    repositoryId: repo.id, owner: repo.owner, repositoryName: repo.name, branch: repo.defaultBranch,
+    treeSha: data.sha, truncated: data.truncated,
+  }, signal, fileLimit)
+}
+
+export interface LocalEntry { path: string; directory: boolean; size: number }
+
+export async function assembleTree(entries: unknown[],
+  identity: Pick<RepositoryTree, 'repositoryId' | 'owner' | 'repositoryName' | 'branch' | 'treeSha' | 'truncated'>,
+  signal: AbortSignal, fileLimit: number): Promise<RepositoryTree> {
+  const local = identity.treeSha === null
   const rootNodes: TreeNode[] = []
   const byPath = new Map<string, TreeNode>()
   const extensions = new Map<string, number>()
   let pathChars = 0, totalFiles = 0, totalDirectories = 0, symlinks = 0, submodules = 0
   let totalKnownBytes = 0, unknownSizeFiles = 0, maxDirectoryDepth = 0
   let skippedEntries = 0, localLimit = false, malformed = 0
-  const entries: unknown[] = data.tree
+  const explicit = new Set<string>()
 
   for (let i = 0; i < entries.length; i++) {
     if (i && i % 500 === 0) await new Promise(resolve => setTimeout(resolve, 0))
     signal.throwIfAborted()
-    const entry = entries[i]
+    const raw = entries[i]
     if (i >= 100_000) {
       localLimit = true
       skippedEntries += entries.length - i
       break
     }
     // Bound path splitting even for a single pathological entry.
-    if (entry && typeof entry === 'object' && 'path' in entry &&
-        typeof entry.path === 'string' && entry.path.length > 4096) {
+    if (raw && typeof raw === 'object' && 'path' in raw &&
+        typeof raw.path === 'string' && raw.path.length > 4096) {
       localLimit = true
       skippedEntries++
       continue
     }
-    if (!valid(entry)) {
+    if (!local && !valid(raw)) {
       malformed++
       continue
     }
+    const entry = raw as GitEntry | LocalEntry
     const parts = entry.path.split('/')
-    const type = modes.get(entry.type + ':' + entry.mode)!
+    const type = local ? ((entry as LocalEntry).directory ? 'directory' : 'file') :
+      modes.get((entry as GitEntry).type + ':' + (entry as GitEntry).mode)!
     if (parts.length > 64 || (type === 'file' && totalFiles >= fileLimit)) {
       localLimit = true
       skippedEntries++
@@ -87,7 +101,7 @@ export async function buildFileTree(data: unknown, repo: GitHubRepositoryDetails
       if (!prior) {
         added++
         chars += path.length
-      } else if (prior.type !== 'directory' || (path === entry.path && (prior.sha || type !== 'directory'))) {
+      } else if (prior.type !== 'directory' || (path === entry.path && (explicit.has(path) || type !== 'directory'))) {
         conflict = true
         break
       }
@@ -112,7 +126,7 @@ export async function buildFileTree(data: unknown, repo: GitHubRepositoryDetails
         const kind = leaf ? type : 'directory'
         node = {
           id: path, path, parentPath: parentPath || null, name, type: kind, depth, children: [],
-          sha: null, mode: null, language: null, size: kind === 'file' ? entry.size ?? null : null,
+          ...(local && { local: true as const }), sha: null, mode: null, language: null, size: kind === 'file' ? entry.size ?? null : null,
           ...(kind === 'file' ? fileType(name) : { extension: null, inferredType: null }),
         }
         siblings.push(node)
@@ -130,8 +144,11 @@ export async function buildFileTree(data: unknown, repo: GitHubRepositoryDetails
         }
       }
       if (leaf) {
-        node.sha = entry.sha
-        node.mode = entry.mode
+        explicit.add(path)
+        if (!local && 'sha' in entry) {
+          node.sha = entry.sha
+          node.mode = entry.mode
+        }
       }
       parentPath = path
       siblings = node.children
@@ -147,15 +164,14 @@ export async function buildFileTree(data: unknown, repo: GitHubRepositoryDetails
     for (let i = node.children.length - 1; i >= 0; i--) stack.push(node.children[i])
   }
   const warnings: string[] = []
-  if (data.truncated) warnings.push('GitHub truncated this tree. Additional paths may exist.')
+  if (identity.truncated) warnings.push('GitHub truncated this tree. Additional paths may exist.')
   if (localLimit) warnings.push('Local preview limits were reached. Some paths were omitted.')
   if (malformed) warnings.push('Skipped ' + malformed + ' unsafe, unsupported, duplicate or conflicting entries.')
   return {
-    repositoryId: repo.id, owner: repo.owner, repositoryName: repo.name, branch: repo.defaultBranch,
-    treeSha: data.sha, commitSha: null, fetchedAt: new Date().toISOString(), rootNodes, nodes,
+    ...identity, commitSha: null, fetchedAt: new Date().toISOString(), rootNodes, nodes,
     totalFiles, totalDirectories, symlinks, submodules, totalKnownBytes, unknownSizeFiles, maxDirectoryDepth,
     extensions: [...extensions].sort(([a, x], [b, y]) => y - x || collator.compare(a, b)),
-    skippedEntries: skippedEntries + malformed, truncated: data.truncated, localLimit,
+    skippedEntries: skippedEntries + malformed, localLimit,
     partial: warnings.length > 0, warnings,
   }
 }

@@ -26,8 +26,9 @@ export function SymbolSummary({ run }: { run: SourceRun }) {
         </div>
       })}
     </div>
-    {files.map(({ path, symbols }) => symbols.status === 'partial' || symbols.status === 'failed'
+    {!!(index.partial + index.failed) && <details><summary>Partial symbol coverage · Show up to 50 warnings</summary>
+    {files.filter(f => f.symbols.status === 'partial' || f.symbols.status === 'failed').slice(0, 50).map(({ path, symbols }) => symbols.status === 'partial' || symbols.status === 'failed'
       ? <p className="break-all text-xs" key={path}><bdi>{path}</bdi> · {'warnings' in symbols
-        ? symbols.warnings.map(w => issues[w]).join(' ') : 'Extraction failed. Run again to retry.'}</p> : null)}
+        ? symbols.warnings.map(w => issues[w]).join(' ') : 'Extraction failed. Run again to retry.'}</p> : null)}</details>}
   </section>
 }

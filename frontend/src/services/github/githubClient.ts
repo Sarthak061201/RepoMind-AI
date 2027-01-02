@@ -4,6 +4,7 @@ import { fileEligibility, sourceLimit } from '../../utils/fileEligibility.ts'
 import { parseGitHubUrl } from '../../utils/githubUrl.ts'
 
 const messages = {
+  archive: 'Cannot read this ZIP entry. Check its format, size and integrity.',
   missingBlob: 'This file is unavailable. Refresh the tree and check public access.',
   tooLarge: 'The file exceeds the source preview byte limit.',
   sizeMismatch: 'The response size does not match this tree entry. Refresh the tree and try again.',
@@ -62,6 +63,24 @@ export function nextAttempt(limits: Limits) {
 }
 
 let blockedUntil = 0
+let latest: Limits | undefined
+let unknownBudget = 5
+export const reserve = 5
+const listeners = new Set<() => void>()
+export function subscribeLimits(listener: () => void) {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
+
+export function sharedLimits() {
+  if (latest?.resetAt && latest.resetAt <= Date.now()) latest = undefined
+  return latest
+}
+
+export function analysisCapacity() {
+  const remaining = sharedLimits()?.remaining
+  return quotaError() ? 0 : remaining == null ? unknownBudget : Math.max(0, remaining - reserve)
+}
 
 export function quotaError() {
   if (blockedUntil > Date.now()) return new GitHubError('limited', blockedUntil)
@@ -140,12 +159,7 @@ async function readSource(response: Response, expected: number, signal: AbortSig
     }
     text += decode()
     if (bytes !== expected) throw new GitHubError('sizeMismatch')
-    for (let i = 0; i < text.length; i++) {
-      const code = text.charCodeAt(i)
-      if (code < 32 && code !== 9 && code !== 10 && code !== 12 && code !== 13) throw new GitHubError('binary')
-    }
-    if (/^\uFEFF?version https:\/\/git-lfs\.github\.com\/spec\/v1\r?\n/.test(text)) throw new GitHubError('lfs')
-    return { text, bytes }
+    return validateText(text, bytes)
   } catch (error) {
     void reader.cancel().catch(() => {})
     throw error
@@ -166,14 +180,23 @@ async function request<T>(url: string, signal: AbortSignal, { branch, blob }: En
   const path = encodeURIComponent(owner) + '/' + encodeURIComponent(name)
     + (blob ? '/git/blobs/' + blob : branch ? '/git/trees/' + encodeURIComponent(branch) + '?recursive=1' : '')
   try {
+    // Reserve at dispatch, including requests that time out or return no quota headers.
+    const previous = sharedLimits()
+    if (previous?.remaining != null) latest = { ...previous, remaining: Math.max(0, previous.remaining - 1) }
+    else if (blob) unknownBudget = Math.max(0, unknownBudget - 1)
     const response = await fetch('https://api.github.com/repos/' + path, {
       signal, credentials: 'omit', redirect: 'error', cache: 'no-store', referrerPolicy: 'no-referrer',
       headers: { Accept: blob ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2026-03-10' },
     })
     if (signal.aborted) throw new GitHubError('cancelled')
     const limits = readLimits(response.headers)
+    if (limits.remaining !== null) {
+      unknownBudget = 5
+      const ceiling = latest?.resetAt === limits.resetAt ? latest?.remaining : null
+      latest = { ...limits, remaining: Math.min(ceiling ?? Infinity, limits.remaining) }
+    }
     const status = response.status
-    if (limits.remaining === 0) blockedUntil = nextAttempt(limits)
+    if (limits.remaining === 0 || (limits.retryAt ?? 0) > Date.now()) blockedUntil = Math.max(blockedUntil, nextAttempt(limits))
     if (branch && status === 409) throw new GitHubError('empty')
     if (branch && status === 404) throw new GitHubError('missingTree')
     if (branch && status === 422) throw new GitHubError('branch')
@@ -184,7 +207,7 @@ async function request<T>(url: string, signal: AbortSignal, { branch, blob }: En
       const limited = body && typeof body === 'object' && 'message' in body &&
         typeof body.message === 'string' && /rate limit/i.test(body.message)
       if (status === 429 || limited || limits.remaining === 0 || limits.retryAt !== null) {
-        blockedUntil = nextAttempt(limits)
+        blockedUntil = Math.max(blockedUntil, nextAttempt(limits))
         throw new GitHubError('limited', blockedUntil)
       }
       throw new GitHubError('forbidden')
@@ -197,5 +220,16 @@ async function request<T>(url: string, signal: AbortSignal, { branch, blob }: En
     if (signal.aborted) throw new GitHubError('cancelled')
     if (error instanceof GitHubError) throw error
     throw new GitHubError(error instanceof SyntaxError ? 'invalid' : 'network')
+  } finally {
+    for (const listener of listeners) listener()
   }
+}
+
+export function validateText(text: string, bytes: number) {
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i)
+    if (code < 32 && code !== 9 && code !== 10 && code !== 12 && code !== 13) throw new GitHubError('binary')
+  }
+  if (/^\uFEFF?version https:\/\/git-lfs\.github\.com\/spec\/v1\r?\n/.test(text)) throw new GitHubError('lfs')
+  return { text, bytes }
 }

@@ -6,6 +6,8 @@ Vite bundles the [statistics worker](analysis-pipeline.md) into dist/assets/anal
 
 The repository contains no deployment headers file or HTML CSP. No hosting changes are required. If a CSP is introduced, allow https://api.github.com in connect-src. Test the dashboard with a valid public URL after deployment. Expect a single metadata GET on a cache miss and possibly a browser CORS preflight. Redirects are rejected.
 
+The production build also emits a dedicated zip.worker module and a lazy zipReader chunk. Check that neither is requested by the landing page or GitHub flow. Test a local archive containing stored and deflated entries in a browser with module workers, crypto.randomUUID and native deflate-raw streams. The only origin required for ZIP analysis is the static site. [Ingestion checks](repository-ingestion.md) require no server configuration changes.
+
 ## Build and review
 
 From the repository root with Node 24 and npm 11, run:

@@ -2,13 +2,19 @@
 
 ## Current controls
 
-[Source statistics](analysis-pipeline.md) use a fixed application worker URL. The controller sends only one validated cached string and its ticket at a time. The worker treats text as data, loads only same-origin application code and fixed WASM assets, and returns measurements, bounded syntax metadata or fixed failure types. [Grammar provenance](tree-sitter.md) includes package revisions and digests. Repository paths cannot supply module URLs. [Symbol records](symbol-extraction.md) include bounded identifier names, parameter names and simple decorator markers. Bodies, default expressions, source excerpts and exception details stay out of worker replies. The controller checks allowed kinds, modifiers, source bounds, identities, parent relationships and result budgets. Search is literal and local. The worker uses fixed WebAssembly assets. See the [loader warning investigation](tree-sitter.md#loader-warning-investigation). User-facing warnings omit raw exceptions and source. Results stay in memory and are discarded on snapshot replacement, workspace disposal or reload. Cancellation terminates the worker immediately.
+[Source statistics](analysis-pipeline.md) use a fixed application worker URL. The controller sends only one validated source string and its ticket at a time. The worker treats text as data, loads only same-origin application code and fixed WASM assets, and returns measurements, bounded syntax metadata or fixed failure types. [Grammar provenance](tree-sitter.md) includes package revisions and digests. Repository paths cannot supply module URLs. [Symbol records](symbol-extraction.md) include bounded identifier names, parameter names and simple decorator markers. Bodies, default expressions, source excerpts and exception details stay out of worker replies. The controller checks allowed kinds, modifiers, source bounds, identities, parent relationships and result budgets. Search is literal and local. The worker uses fixed WebAssembly assets. See the [loader warning investigation](tree-sitter.md#loader-warning-investigation). User-facing warnings omit raw exceptions and source. Results stay in memory and are discarded on snapshot replacement, workspace disposal or reload. Cancellation terminates the worker immediately.
 
 Both servers default to loopback. The API permits one configured local browser origin and GET for CORS, without credentials. CORS limits browser access to responses and provides no authentication. Keep the services off public networks. Development docs and optional debug output are disabled outside development. Leave debug off when handling sensitive data.
 
 The workspace stores only interface choices in localStorage under `repomind.theme`, `repomind.sidebar`, `repomind.editor.fontSize`, `repomind.editor.wordWrap` and `repomind.editor.treeWidth`. Reset removes just these keys. Blocked storage leaves in-memory controls available. No repository data is saved.
 
 There are no import endpoints, storage services, AI calls, application analytics or credential requirements. Ignore rules reduce accidental commits but cannot protect files already tracked. Inspect staged changes before publishing. Swagger UI loads third-party assets in development. Use /openapi.json to avoid those requests.
+
+## Local archives and repository jobs
+
+[ZIP validation and resource limits](repository-ingestion.md#zip-policy) apply before discovery and during streamed reads. Only authorized material belongs in the workspace. Archive entries never become filesystem paths or active pages. The worker uses a fixed local codec, checks CRC and exact output length, and rejects links. It never loads code from an archive. There is no upload endpoint. Discard the workspace to release the archive and derived records.
+
+Repository and folder analysis require an explicit action after estimation. Each GitHub miss passes the same identity, eligibility and response checks as a preview. A quota restriction cannot trigger a provider change or automatic retry. Neither provider stores repository data in cookies, IndexedDB or localStorage.
 
 ## Public and local boundaries
 
@@ -32,7 +38,7 @@ Errors expose controlled messages. A 404 can indicate missing or inaccessible co
 
 Keep browser data in memory by default. Before enabling IndexedDB, require retention controls, handle eviction, isolate snapshots and offer deletion of persisted records and caches. Avoid repository identifiers in public URLs, analytics and logs. Cancel outstanding requests and release worker buffers on deletion.
 
-## Requirements before handling repositories
+## Additional requirements for future server-side handling
 
 - **Untrusted input.** Treat files, comments, manifests and filenames as data. Never import modules, execute scripts or hooks, install dependencies or follow repository-provided commands. Escape rendered text and bound file sizes, parsing time and memory.
 - **ZIP extraction.** Validate signatures, entry count, nesting, compression ratio and actual bytes written. Reject absolute paths, traversal, device names, alternate streams, links and normalized path collisions. Resolve every target inside a fresh private directory, prevent overwrites and remove partial output on failure. Follow [OWASP upload guidance](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html).

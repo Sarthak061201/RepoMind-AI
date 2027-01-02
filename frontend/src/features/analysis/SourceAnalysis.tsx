@@ -5,6 +5,8 @@ import type { SourceRun } from '../../types/analysis'
 import { summarizeEligibility } from '../../utils/fileEligibility'
 import { formatSize } from '../../utils/repositoryFormat'
 import { useRepositoryWorkspace } from '../../workspace/RepositoryWorkspaceProvider'
+import { Estimate } from '../ingestion/Estimate'
+import { sharedLimits } from '../../services/github/githubClient'
 import { TreeAction } from '../repository/RepositoryTree'
 import { SymbolSummary } from './SymbolSummary'
 import { SyntaxSummary } from './SyntaxSummary'
@@ -28,13 +30,13 @@ function Summary({ run }: { run: SourceRun }) {
   const { totalProcessedBytes: bytes, processedFiles, languageDistribution } = run
   const metrics = [
     ['Files processed', processedFiles], ['Total lines', run.totalLines],
-    ['Non-empty lines', run.nonEmptyLines], ['Processed size', bytes < 1024 ? bytes + ' B' : formatSize(bytes / 1024)],
+    ['Blank lines', run.blankLines], ['Non-empty lines', run.nonEmptyLines], ['Processed size', bytes < 1024 ? bytes + ' B' : formatSize(bytes / 1024)],
   ] as const
   return <>
-    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
       {metrics.map(([label, value]) => <div key={label} className="rounded-lg bg-raised p-3">
         <dt className="text-xs text-muted">{label}</dt>
-        <dd className="mt-1 text-lg font-semibold">{value.toLocaleString()}</dd>
+        <dd className="mt-1 break-words text-lg font-semibold">{value.toLocaleString()}</dd>
       </div>)}
     </dl>
     <div>
@@ -66,12 +68,12 @@ export function SourceAnalysis({ compact = false }: { compact?: boolean }) {
   const eligible = useMemo(() => tree && summarizeEligibility(tree).eligible, [tree])
   const active = run?.status === 'statistics'
   const progress = run && {
-    status: run.status, currentStep: '', totalFiles: run.queuedFiles,
+    status: run.status, currentStep: run.phase === 'retrieving' ? 'Retrieving source files' : '', totalFiles: run.queuedFiles,
     processedFiles: run.processedFiles + run.skippedFiles + run.failedFiles,
     percentage: Math.floor(run.progress), message: run.currentPath,
   }
   const start = !!source.files && !active && <button className={compact ? 'font-semibold text-mint' : 'button primary'}
-    onClick={actions.analyze}><Play size={14} className="inline" /> {run ? 'Run Again' : 'Analyze Loaded Files'}</button>
+    onClick={actions.analyze}><Play size={14} className="inline" /> {run && run.scope === undefined ? 'Run Again' : 'Analyze Loaded Files'}</button>
   if (compact) return <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line px-4 py-2 text-xs">
     <span>{source.files} loaded</span>{start}
     {progress && run && <>
@@ -85,26 +87,38 @@ export function SourceAnalysis({ compact = false }: { compact?: boolean }) {
   return <section id="source-analysis" className="panel mt-6 grid min-w-0 grid-cols-1 gap-4 p-4 text-sm sm:p-6" aria-label="Source Analysis">
     <div>
       <h2 className="flex items-center gap-2"><ChartNoAxesColumn size={20} className="text-mint" />Source Analysis</h2>
-      <p>Calculate source statistics for files currently loaded in your workspace.</p>
+      <p>Analyze a repository or folder, or measure only loaded files without extra requests.</p>
     </div>
-    {metadata.status !== 'success' ? <p>Load a public GitHub repository to get started.</p> : !tree ?
-      <div><TreeAction label="Load directory tree" /></div> : <>
+    {metadata.status !== 'success' && !tree ? <p>Load a public GitHub repository or ZIP to get started.</p> : !tree ?
+      <div className="flex flex-wrap items-center gap-2">
+        <TreeAction label="Load directory tree" />
+        {state.error?.code === 'limited' && <button className="button" onClick={() => {
+          actions.switchMode('zip')
+          window.scrollTo(0, 0)
+        }}>Upload a local ZIP</button>}
+      </div> : <>
       <div>
-        <strong>{source.files} loaded source files</strong> · {eligible} eligible · {tree.totalFiles} known tree files
+        <p className="break-all">{tree.treeSha ? 'GitHub · ' + tree.branch : 'Local ZIP'} · {tree.repositoryName} · {tree.totalDirectories} {tree.totalDirectories === 1 ? 'directory' : 'directories'}</p>
+        <p className="break-all text-xs">Snapshot {tree.treeSha ?? tree.repositoryId}</p>
+        <strong>{source.files} cached previews</strong> · {eligible} eligible · {tree.totalFiles} known tree files · {tree.totalFiles - (eligible ?? 0)} excluded
         {tree.partial && <p>Coverage is based on the available repository tree.</p>}
-        {!source.files && <p>Open source files in File Explorer to prepare them for analysis.</p>}
       </div>
+      {!active && !(run?.scope === '' && run.processedFiles === eligible) && <Estimate key={String(tree.repositoryId) + tree.treeSha + run?.jobId} previous={run?.scope} />}
       {run && progress && <>
+        {!active && run.partial && <strong className="warning" role="status">Partial coverage · {run.eligibleTreeFiles - run.processedFiles} known eligible files remaining{tree.partial && ' · Incomplete tree'}</strong>}
         <AnalysisProgress progress={progress} onCancel={analysis.cancel} />
         <div className="flex flex-wrap gap-x-4 text-muted">
-          <span>{run.queuedFiles} queued</span><span>{run.processedFiles} processed</span>
+          <span>{run.queuedFiles} planned</span><span>{run.retrievedFiles} retrieved</span>
+          <span>{run.totalProcessedBytes.toLocaleString()} bytes processed</span>
+          {active && <span>{percent(run.coverage)} known coverage</span>}
+          {tree.treeSha && <span>{run.requests} requests · GitHub quota {sharedLimits()?.remaining ?? 'unknown'}</span>}<span>{run.processedFiles} processed</span>
           <span>{run.skippedFiles} skipped</span><span>{run.failedFiles} failed</span>
           {active ? <Elapsed start={run.startedAt} /> : <span>{run.durationMs.toFixed(1)} ms duration</span>}
         </div>
         {!active && <><Summary run={run} /><SymbolSummary run={run} /><SyntaxSummary run={run} /></>}
-        {run.warnings.map((warning, i) => <p className="break-all" key={i}>
+        {!!run.warnings.length && <details><summary>Processing warnings · Showing {run.warnings.length}</summary>{run.warnings.map((warning, i) => <p className="break-all" key={i}>
           <strong>{warning.filePath}</strong> {warning.message}
-        </p>)}
+        </p>)}</details>}
       </>}
       <div className="flex flex-wrap gap-2">
         {start}

@@ -24,6 +24,11 @@ function risky(part: string) {
   return sensitive.has(part) || /^\.env(?:\.|$)/.test(part) || /\.(pem|key|p12|pfx|jks|keystore)$/.test(part)
 }
 
+export function excludedFolder(part: string) {
+  const name = part.toLowerCase()
+  return risky(name) || dependencies.has(name) || outputs.has(name)
+}
+
 export function fileEligibility(node: TreeNode): FileEligibility {
   const { path, size, name } = node
   const { inferredType, extension } = fileType(name)
@@ -38,8 +43,9 @@ export function fileEligibility(node: TreeNode): FileEligibility {
   }
   if (node.type === 'symlink') return result('symlink', 'Symbolic links are not followed.')
   if (node.type === 'submodule') return result('submodule', 'External Git submodules are not automatically retrieved.')
-  if (node.type !== 'file' || !['100644', '100755'].includes(node.mode ?? '') ||
-      typeof node.sha !== 'string' || !/^[a-f0-9]{40}$/i.test(node.sha) || path.length > 4096 || parts.length >= 64 ||
+  if (node.type !== 'file' || (node.local ? node.sha !== null || node.mode !== null :
+      !['100644', '100755'].includes(node.mode ?? '') ||
+      typeof node.sha !== 'string' || !/^[a-f0-9]{40}$/i.test(node.sha)) || path.length > 4096 || parts.length >= 64 ||
       !name || name !== path.split('/').at(-1) || name === '.' || name === '..' ||
       parts.some(part => !part || part === '.' || part === '..') || /^[a-z]:|[\\\p{Cc}\p{Bidi_Control}]/iu.test(path)) {
     return result('invalid', 'This entry has invalid file metadata.')

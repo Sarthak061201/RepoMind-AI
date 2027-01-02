@@ -3,6 +3,7 @@ import {
   ArrowLeft, Braces, ChevronRight, Copy, Crosshair, FileCode2, FileJson, FileText, FolderTree,
   GitBranch, MoreHorizontal, RefreshCw, RotateCcw, X,
 } from 'lucide-react'
+import { sharedLimits, subscribeLimits } from '../services/github/githubClient'
 import { Link } from '../components/Navigation'
 import type { PreferenceControls } from '../hooks/usePreferences'
 import { useRepositoryWorkspace } from '../workspace/RepositoryWorkspaceProvider'
@@ -83,6 +84,7 @@ function Breadcrumbs({ path, reveal }: { path: string; reveal: (path: string) =>
 export default function ExplorerPage({ preferences }: { preferences: PreferenceControls }) {
   const { metadata, tree: state, actions, source, notice, tabs } = useRepositoryWorkspace()
   const { tree } = state
+  const quota = useSyncExternalStore(subscribeLimits, sharedLimits)
   const [panel, setPanel] = useState(location.hash === '#symbols' ? 'Symbols' : 'Files')
   const [reading, setReading] = useState(!!source.node && panel !== 'Symbols')
   const [target, setTarget] = useState<{ jobId: number; id: string }>()
@@ -126,28 +128,30 @@ export default function ExplorerPage({ preferences }: { preferences: PreferenceC
     setPanel('Files')
     actions.reveal(path)
   }
-  if (metadata.status !== 'success') return <section className="feature panel">
+  if (metadata.status !== 'success' && !tree) return <section className="feature panel">
     <FolderTree size={38} className="text-mint" />
     <h1>No repository loaded</h1>
-    <p>Load a public GitHub repository to start exploring its source files.</p>
+    <p>Load a public GitHub repository or local ZIP to start exploring its source files.</p>
     <Link href="/dashboard" className="button primary">Go to Dashboard</Link>
   </section>
-  const repo = metadata.details
-  if (!tree) return <section className="panel p-6">
+  const repo = metadata.status === 'success' ? metadata.details : undefined
+  if (!tree && repo) return <section className="panel p-6">
     <h1 className="break-all">{repo.fullName}</h1>
     <p>Repository information is available.</p>
     <RepositoryTree />
   </section>
-  const limits = state.limits
+  if (!tree) return null
+  const name = repo?.fullName ?? tree.repositoryName
+  const limits = repo && (quota ?? state.limits)
   return <section className={'explorer' + (focused ? ' wide' : '') + (reading && source.node ? ' reading' : '')}
     aria-label="File explorer">
     <header className="repo-strip">
       <FolderTree size={18} className="text-mint shrink-0" />
-      <h1 title={repo.fullName}>{repo.fullName}</h1>
-      <span title={tree.branch}><GitBranch size={14} />{tree.branch}</span>
+      <h1 title={name}>{name}</h1>
+      {tree.branch ? <span title={tree.branch}><GitBranch size={14} />{tree.branch}</span> : <span>Local ZIP</span>}
       {limits?.remaining != null && limits.limit != null &&
         <small className="quota">GitHub API · {limits.remaining} / {limits.limit} remaining</small>}
-      {state.status === 'loading' ? <button onClick={actions.trees.cancel}>Cancel refresh</button> :
+      {!repo ? null : state.status === 'loading' ? <button onClick={actions.trees.cancel}>Cancel refresh</button> :
         <button title="Refresh tree" onClick={() => void actions.trees.load(repo, true)}><RefreshCw size={16} /></button>}
       <button title="Clear repository" onClick={actions.clear}><X size={16} /></button>
     </header>
@@ -212,7 +216,7 @@ export default function ExplorerPage({ preferences }: { preferences: PreferenceC
           onRetry={() => { if (source.node) void actions.select(source.node) }} /> :
           <div className="no-file"><FileCode2 size={36} /><h2>Choose a file</h2>
             <p>Select a file in the tree{tabs.length ? ' or reopen a tab' : ''} to view its source.</p>
-            <p>Only selected files are requested from GitHub.</p></div>}
+            <p>{repo ? 'Uncached previews use one GitHub request.' : 'ZIP entries are read locally.'}</p></div>}
       </section>
     </div>
   </section>

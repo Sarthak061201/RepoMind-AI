@@ -6,14 +6,14 @@ RepoMind AI is a local-first repository intelligence project. When imports span 
 
 ## Status · 0.1.0 · Under development
 
-The [public preview](https://repomind-ai.pages.dev/) is deployed on Cloudflare Pages from main. Phase 2 is complete. Phase 3 ingestion and Phase 4 browser analysis are in progress. This checkout includes a read-only File Explorer and local source statistics. Changes reach the site through the existing deployment pipeline once merged.
+The [public preview](https://repomind-ai.pages.dev/) is deployed on Cloudflare Pages from main. Phase 2 is complete. Phase 3 browser ingestion is implemented. Phase 4 browser analysis is in progress. This checkout includes a read-only File Explorer and local source statistics. Changes reach the site through the existing deployment pipeline once merged.
 
 Select **Open Workspace** to get started. Browser mode requires no installation, login, token or FastAPI server. Source preview, statistics, syntax inspection and named symbol search are available. Dependency analysis is planned.
 
 | Route | Available today |
 | --- | --- |
 | / | Landing page and project links |
-| /dashboard | GitHub URL validation, public metadata, activity, file tree, source preview, tool links and privacy information |
+| /dashboard | Public GitHub and local ZIP inputs, repository and folder estimates, progress, coverage and analysis results |
 | /explorer | Shared repository tree, up to ten file tabs and a read-only CodeMirror viewer |
 | /graph, /impact, /security, /assistant | Planned feature descriptions and return navigation |
 | /settings | Dark, light or system appearance, desktop sidebar width, configuration and preference reset |
@@ -29,6 +29,12 @@ Typing, choosing the example and validation stay local. Submitting a valid URL s
 
 Up to 20 successful results stay in dashboard memory for reuse for five minutes. **Refresh metadata** requests new data. The workspace survives route changes. Clear the repository or reload the page to discard it. Cancel stops an active request. Check the address and public access if unavailable. Retry connection failures manually and wait until the displayed time if GitHub limits requests.
 
+### Analyze an authorized repository
+
+Choose **Upload ZIP**, drop or browse for a local archive, then select **Load ZIP Repository**. The archive stays in this browser. The default limits are 50 MiB compressed and expanded, 2,000 regular files and 512 KiB per eligible file. Encrypted archives and symlinks are rejected.
+
+For GitHub, load the file tree first. With either source, review the estimate and choose **Analyze Repository** or select a folder. GitHub analysis uses one request per uncached file and reserves five known requests for browsing. **Analyze available files** can yield partial results. Use **Continue Analysis** for remaining files when budget permits. Switching inputs clears the workspace. Only analyze code you have permission to access. See [repository ingestion](docs/repository-ingestion.md).
+
 ### Explore the file tree
 
 Select **Load File Tree** after loading a public repository. The dashboard uses one [Git Trees request](https://docs.github.com/en/rest/git/trees#get-a-tree) for the default branch on a cache miss. Expand folders or search by name, extension or path without further requests. Press Escape to restore your previous expansion. Symlinks and submodules stay closed. File types are inferred from names. Browsing and searching do not request contents.
@@ -41,7 +47,7 @@ Select an eligible file to request its exact Git blob from GitHub. On small scre
 
 The dashboard estimates eligibility from names, paths, modes and known sizes. It skips common secret files, dependencies, build outputs, binary formats, unknown sizes and unsupported types. Filename rules cannot identify every embedded credential. Only UTF-8 text is shown. Git LFS pointers are excluded. Source is never executed. Syntax coloring is for display only.
 
-One uncached selection uses one GitHub API request. Cached files can reopen for five minutes. The dashboard holds up to 30 files and 10 MiB of source bytes in memory, subject to [configured limits](docs/execution-modes.md). Clearing or replacing the repository, changing snapshots or reloading the page discards cached source.
+One uncached GitHub selection uses one API request. ZIP previews read local entries. Cached files can reopen for five minutes. The dashboard holds up to 30 files and 10 MiB of source bytes in memory, subject to [configured limits](docs/execution-modes.md). Clearing or replacing the repository, changing snapshots or reloading the page discards cached source.
 
 ### File Explorer
 
@@ -70,7 +76,7 @@ Job progress includes skips and failures. Coverage counts only successes against
 
 Choose **Explore Symbols** after analysis to search named definitions by name, scope, kind or path. In File Explorer use **Outline** for the active file and **Symbols** for all analyzed files. Select a result to highlight its identifier. The [symbol extraction guide](docs/symbol-extraction.md) explains supported forms, partial results and limits.
 
-Planned work includes ZIP imports, dependency visualization, complexity metrics, what-if analysis and review of existing Dependabot alerts. Optional local AI assistance will come after the analysis data is ready.
+Planned work includes dependency visualization, complexity metrics, what-if analysis and review of existing Dependabot alerts. Optional local AI assistance will come after the analysis data is ready.
 
 ## Structure and stack
 

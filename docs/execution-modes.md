@@ -2,6 +2,8 @@
 
 Browser is the default. Both modes share the landing page, workspace and public GitHub metadata loader. The mode indicator reflects configuration only. Interface preferences can persist locally. The [public preview](https://repomind-ai.pages.dev/) uses browser mode. In either configuration, submitting a validated public homepage requests metadata directly from GitHub. No local service, credentials or model are needed. The dashboard caches up to 20 results in memory for five minutes. Refresh skips the cache and remains subject to GitHub limits. Selected public files can be previewed directly. Both configurations run [source statistics](analysis-pipeline.md) in a browser worker on explicit request. Unsupported browsers retain file viewing and show an analysis error. Neither mode persists source or results. [Tree-sitter](tree-sitter.md) runs inside the same browser worker for supported files. AI remains planned.
 
+Both configurations offer [local ZIP ingestion and repository analysis](repository-ingestion.md) in the browser. Choosing Upload ZIP does not select the backend execution mode. No local server is contacted. The GitHub limits below apply to public GitHub inputs only.
+
 ## File tree limits
 
 Both modes use the same browser Git Trees request and shared GitHub request quota. [GitHub limits recursive responses](https://docs.github.com/en/rest/git/trees#get-a-tree) to 100,000 entries and 7 MB. The client stops reading above 8 MiB of decoded JSON and reports an error because incomplete JSON cannot be processed safely. Usable truncated responses show partial counts without fetching subtrees.
@@ -23,11 +25,11 @@ Both modes share the browser workspace. Internal navigation preserves the reposi
 | Planned behavior | Public browser | Full local |
 | --- | --- | --- |
 | Installation | Visit the static site in a compatible browser | Run the frontend and Python service locally |
-| Access | Authorized public GitHub repositories | Authorized public and private repositories, ZIP and local inputs |
+| Access | Authorized public GitHub repositories and local ZIP files | Authorized public and private repositories, ZIP and local inputs |
 | Privacy | GitHub sees retrieval requests. Analysis stays on the device | Files stay on the device. GitHub access still requires network requests |
 | Resources | Worker CPU, browser memory, WASM and storage quotas | Local CPU, RAM and disk subject to explicit budgets |
 | Analysis | Browser parsers and graph traversal | Python Tree-sitter, NetworkX and larger jobs within device limits |
-| Storage | Memory first, optional IndexedDB later | Private working directory and SQLite with deletion controls |
+| Storage | Memory only | Private working directory and SQLite with deletion controls |
 | AI | Optional browser inference subject to feasibility | Optional local model under user control |
 | Limits | CORS, API quotas, eviction, mobile memory and supported languages | Installation, service availability, permissions and device capacity |
 

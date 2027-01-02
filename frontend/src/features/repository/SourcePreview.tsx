@@ -14,7 +14,7 @@ export function SourceSummary({ tree, state }: { tree: RepositoryTree; state: So
     </div>
     <p>Excluded by category · {Object.entries(counts).filter(([key]) => key !== 'eligible' && (key !== 'invalid' || counts.invalid))
       .map(([key, count]) => count + ' ' + key).join(' · ')}</p>
-    <p>Select a file to request its contents from GitHub. Filename checks can miss embedded credentials.</p>
+    <p>{tree.treeSha ? 'Select an uncached file to request it from GitHub.' : 'Select a file to read it locally.'} Filename checks can miss embedded credentials.</p>
   </div>
 }
 
@@ -49,8 +49,8 @@ export function SourcePreview({ state, onClose, onCancel, onRetry }: Props) {
       <div className="p-4">
         <p role={state.status === 'error' ? 'alert' : 'status'}>
           {state.status === 'blocked' && state.message}
-          {state.status === 'loading' && 'Loading source from GitHub...'}
-          {state.status === 'expired' && 'This file is no longer in memory. Reload it from GitHub to continue.'}
+          {state.status === 'loading' && 'Loading source...'}
+          {state.status === 'expired' && 'This file is no longer in memory. Reload it to continue.'}
           {state.status === 'cancelled' && 'Source request cancelled.'}
           {state.status === 'error' && state.error.message}
           {retryAt && ' Retry after ' + new Date(retryAt).toLocaleString()}

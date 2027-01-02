@@ -1,6 +1,8 @@
 # Source analysis in the browser
 
-Load a public repository and its directory tree, open eligible files, then choose **Analyze Loaded Files** on the dashboard or in File Explorer. **Run Again** measures the current cache from scratch. Closing a tab leaves its cached text available until eviction or expiry. Files opened during a job join only a subsequent run.
+The [repository ingestion guide](repository-ingestion.md) covers repository and folder analysis for GitHub and local ZIP inputs. These modes reuse the same controller and worker as the cache-only mode below.
+
+For cache-only analysis, open eligible files, then choose **Analyze Loaded Files** on the dashboard or in File Explorer. **Run Again** measures the current cache from scratch. Closing a tab leaves its cached text available until eviction or expiry. Files opened during a job join only a subsequent run.
 
 ```mermaid
 flowchart LR
@@ -8,6 +10,10 @@ flowchart LR
   W --> C[Source cache]
   W --> A[Analysis controller]
   C -->|Snapshot references| Q[Bounded FIFO queue]
+  W --> P[Repository or folder plan]
+  P --> Q
+  A -->|One uncached planned path| S[GitHub or local ZIP provider]
+  S -->|Validated text or error| A
   Q -->|Next path| A
   A -->|Read one matching entry| C
   C -->|Text or cache miss| A
@@ -19,7 +25,7 @@ flowchart LR
 
 ## Scheduling and lifetime
 
-The [controller](../frontend/src/services/analysis/analysisController.ts) belongs to the workspace above the router. Only analysis views subscribe to its progress. Each explicit nonempty run starts one same-origin worker. The queue takes unique paths in cache iteration order, least recently used first. It stores metadata, including the cache key and fetch timestamp. Dispatch checks both again without renewing the entry. Expired, evicted or replaced entries become skips. Analysis never downloads missing text.
+The [controller](../frontend/src/services/analysis/analysisController.ts) belongs to the workspace above the router. Only analysis views subscribe to its progress. Each explicit nonempty run starts one same-origin worker. The cache-only queue takes unique paths in cache iteration order, least recently used first. It stores metadata, including the cache key and fetch timestamp. Dispatch checks both again without renewing the entry. Expired, evicted or replaced entries become skips. Only an explicit repository or folder run can acquire additional sources. The controller reserves bytes before each read. It publishes intermediate repository snapshots at most once per 80 ms and terminal results immediately.
 
 The source service admits regular, eligible Git blobs only after UTF-8, size, binary and LFS checks. Sensitive paths, symlinks, submodules and excluded file types stay outside the cache. Defaults are 512 KiB per file, 50 MiB aggregate, 30 entries and 10 MiB cached for five minutes. The queue respects the lower applicable budgets. Only the active string is cloned to the worker. Encoding happens there, so the viewer keeps its original string and no transferable copy needs to be created on the UI thread.
 
@@ -41,4 +47,4 @@ Navigation preserves jobs. Changing or clearing the repository, replacing the sn
 
 ## Scope
 
-The same worker now runs [Tree-sitter syntax processing](tree-sitter.md) after measurement for supported files. It loads only the required grammars and publishes bounded metrics, diagnostics and named-node previews. No syntax parser is needed for unsupported formats. [Named symbols](symbol-extraction.md) come from the same live tree after syntax inspection. The worker releases its symbol cursor and then deletes the tree. Failed extraction preserves the syntax summary and source measurements. Full ingestion, aggregate download progress and dependency analysis remain open.
+The same worker now runs [Tree-sitter syntax processing](tree-sitter.md) after measurement for supported files. It loads only the required grammars and publishes bounded metrics, diagnostics and named-node previews. No syntax parser is needed for unsupported formats. [Named symbols](symbol-extraction.md) come from the same live tree after syntax inspection. The worker releases its symbol cursor and then deletes the tree. Failed extraction preserves the syntax summary and source measurements. Dependency analysis remains open.

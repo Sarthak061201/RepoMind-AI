@@ -35,9 +35,9 @@ export interface SymbolParameter {
 }
 
 export interface SymbolFile {
-  repositoryId: number
-  treeSha: string
-  blobSha: string
+  repositoryId: number | string
+  treeSha: string | null
+  blobSha: string | null
   path: string
 }
 

@@ -4,6 +4,7 @@ Direct packages checked against installed package metadata and license files for
 
 | Package and official source | Version | Use | License |
 | --- | --- | --- | --- |
+| [@zip.js/zip.js](https://github.com/gildas-lormeau/zip.js) | 2.39.0 | Local ZIP inspection and streaming | BSD-3-Clause |
 | [web-tree-sitter](https://github.com/tree-sitter/tree-sitter/tree/v0.27.3/lib/binding_web) | 0.27.3 | Browser runtime and WASM | MIT |
 | [tree-sitter-python](https://github.com/tree-sitter/tree-sitter-python) | 0.25.0 | Python grammar WASM | MIT |
 | [tree-sitter-javascript](https://github.com/tree-sitter/tree-sitter-javascript) | 0.25.0 | JavaScript and JSX grammar WASM | MIT |

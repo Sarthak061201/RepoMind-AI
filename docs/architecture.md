@@ -6,6 +6,10 @@ The [Cloudflare Pages preview](https://repomind-ai.pages.dev/) serves the React 
 
 The provider owns a case-insensitive, five-minute cache of up to 20 successful responses. Refresh bypasses it. Clearing or unmounting discards it. Editing, replacement, cancellation, timeout (15 seconds by default) and unmount abort active work. Aborted responses cannot publish results. A page-level retry deadline survives dashboard navigation without retaining repository identity.
 
+## Repository providers
+
+[Browser ingestion](repository-ingestion.md) normalizes GitHub trees and local ZIP inventories into the same workspace model. The workspace owns exactly one source provider, an independent editor cache and a controller above the router. ZIP inspection and entry reads run in a dedicated worker. Only the active analysis worker receives decoded text for repository processing. The dashboard and Explorer consume the same validated results. Switching providers disposes the previous snapshot and aborts pending work.
+
 ## Public directory preview
 
 After metadata succeeds, [repositoryTreeService](../frontend/src/services/github/repositoryTreeService.ts) uses the shared client for one GET /repos/{owner}/{repo}/git/trees/{encodedDefaultBranch}?recursive=1. GitHub accepts a ref directly, including a slash encoded as %2F. This avoids branch or commit lookups. Requests share quota deadlines and use a 20-second tree timeout. No background traversal occurs.
@@ -30,7 +34,7 @@ State and view extensions disable editing. Local dynamic imports select Lezer gr
 
 ## Source statistics
 
-A single [analysis controller](../frontend/src/services/analysis/analysisController.ts) in the shared workspace schedules cached files on a lazy dedicated module worker. Its separate subscription keeps file progress updates local to analysis controls. Dashboard and Explorer share cancellation, results and coverage. See the [pipeline diagram and lifecycle](analysis-pipeline.md).
+A single [analysis controller](../frontend/src/services/analysis/analysisController.ts) in the shared workspace schedules cache-only, repository and folder runs on a lazy dedicated module worker. Its separate subscription keeps file progress updates local to analysis controls. Dashboard and Explorer share cancellation, results and coverage. See the [pipeline diagram and lifecycle](analysis-pipeline.md).
 
 ## Syntax processing
 
@@ -75,7 +79,7 @@ flowchart TD
 
 Developer 1 owns retrieval, analysis, visualization, privacy, authorized alert access, integration boundaries and deployment. Future providers implement [IRepositoryAnalyzer](../frontend/src/services/interfaces/repository-analyzer.ts) and return [shared results](data-contracts.md). React views consume those results independent of the provider. No adapter should contact the other mode automatically.
 
-- **Browser first.** Validate an authorized public GitHub URL, resolve the revision and retrieve permitted contents within API and memory budgets. Filter files before parsing. Use Web Workers for Tree-sitter WASM and graph processing, with Graphology as a candidate. Report progress, handle cancellation and surface incomplete coverage. Prefer memory with optional IndexedDB caching. See [deployment constraints](deployment.md).
+- **Browser first.** Validate an authorized public GitHub URL, resolve the revision and retrieve permitted contents within API and memory budgets. Filter files before parsing. Use Web Workers for Tree-sitter WASM and graph processing, with Graphology as a candidate. Report progress, handle cancellation and surface incomplete coverage. Keep repository data in memory. See [deployment constraints](deployment.md).
 - **Full local.** FastAPI will manage authorized private inputs, ZIP files and larger jobs within device limits. Python Tree-sitter and NetworkX will operate on private snapshots with SQLite metadata. Plan complete deletion of snapshots and derived data.
 - **Presentation.** Map results to React Flow views, file exploration, read-only source, statistics and impact previews. Preserve usable results on partial failure. No renderer-specific state belongs in the contracts.
 

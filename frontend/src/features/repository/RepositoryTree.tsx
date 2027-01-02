@@ -43,9 +43,12 @@ export function RepositoryTree() {
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2><FolderTree size={19} className="text-mint" />File tree</h2>
-        <p>Browse the default branch and select a file for a read-only preview.</p>
+        <p>Browse folders and select a file for a read-only preview.</p>
       </div>
-      <TreeAction />
+      <div className="flex flex-wrap gap-2">
+        {tree && <a className="button primary" href="#source-analysis">Review analysis</a>}
+        {tree?.treeSha !== null && <TreeAction />}
+      </div>
     </header>
     <div role="status" className="mt-2">
       {loading && 'Loading file tree from GitHub...'}
@@ -56,7 +59,7 @@ export function RepositoryTree() {
       {error.retryAt && ' Retry after ' + new Date(error.retryAt).toLocaleString()}</p>}
     {tree && <>
       <p className="text-xs">{status !== 'success' && 'Showing previous tree. '}
-        {state.cached && 'Cached · '}Fetched {new Date(tree.fetchedAt).toLocaleString()}</p>
+        {state.cached && 'Cached · '}{tree.treeSha ? 'Fetched' : 'Opened'} {new Date(tree.fetchedAt).toLocaleString()}</p>
       <TreePreview tree={tree} />
     </>}
   </section>
@@ -69,7 +72,7 @@ export function TreeStats({ tree }: { tree: Tree }) {
   return <div className="structure">
     <div className="flex flex-wrap items-center gap-2">
       <h3>{tree.repositoryName}</h3>
-      <span className="badge"><GitBranch size={13} /> {tree.branch}</span>
+      {tree.branch ? <span className="badge"><GitBranch size={13} /> {tree.branch}</span> : <span className="badge">Local ZIP</span>}
       <strong className={tree.partial ? 'warning' : 'text-mint'}>
         {tree.partial ? 'Partial tree and statistics' : 'Complete tree'}
       </strong>
@@ -111,7 +114,7 @@ function TreePreview({ tree }: { tree: Tree }) {
   }, [source.node])
   return <>
     <TreeStats tree={tree} />
-    {!tree.nodes.length ? <p>{tree.partial ? 'No usable paths returned.' : 'This branch is empty.'}</p> : <>
+    {!tree.nodes.length ? <p>{tree.partial ? 'No usable paths returned.' : 'This repository is empty.'}</p> : <>
       <SourceSummary tree={tree} state={source} />
       <div ref={workspace} className={source.node ? 'source-workspace selecting' : 'source-workspace'}>
         {notice && <p role="alert">{notice}</p>}

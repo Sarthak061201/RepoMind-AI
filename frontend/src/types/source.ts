@@ -12,11 +12,11 @@ export interface FileEligibility {
 }
 
 export interface SourceFile {
-  repositoryId: number
-  repositoryOwner: string
+  repositoryId: number | string
+  repositoryOwner: string | null
   repositoryName: string
-  treeSha: string
-  blobSha: string
+  treeSha: string | null
+  blobSha: string | null
   path: string
   name: string
   extension: string | null

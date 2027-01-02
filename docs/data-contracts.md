@@ -26,9 +26,13 @@ RepositoryFile describes a discovered file or directory. Normalize separators to
 
 Entry, node and edge IDs are opaque and unique within their respective collections in a snapshot. Derive them deterministically from normalized paths, symbol kind and location, or endpoint IDs and relation kind. Distinguish duplicate symbols and parallel edges. Do not use array offsets or display labels as identity.
 
+## Snapshot providers
+
+[RepositoryProvider](../frontend/src/services/ingestion/repositoryProvider.ts) exposes kind, normalized tree, selection checks, asynchronous read with an AbortSignal and disposal. A GitHub snapshot uses numeric repositoryId and a validated treeSha. A local snapshot gets a new zip-prefixed UUID per import with null owner, branch, treeSha, commitSha and blobSha. Local nodes have a local marker and null Git mode and SHA. A path within that snapshot identifies the entry. Cache keys, worker tickets and symbol IDs carry the same identity. The worker rejects mixed Git and ZIP tickets.
+
 ## Source runs
 
-SourceRun identifies one job by jobId, repositoryId and treeSha. It records epoch milliseconds for start and end, monotonic elapsed milliseconds, queued and terminal counts, known eligibility, percentages, partial status, warnings and FileStatistics without source. The statistics stage maps all terminal paths to the progress component's processedFiles field. SourceRun.processedFiles counts successes alone. The [protocol](../frontend/src/workers/workerProtocol.ts) validates tickets and numeric replies at runtime. See [definitions](analysis-pipeline.md). The future graph provider's AnalysisResult stays separate.
+SourceRun identifies one job by jobId, repositoryId and treeSha. It records epoch milliseconds for start and end, monotonic elapsed milliseconds, queued and terminal counts, known eligibility, percentages, partial status, warnings and FileStatistics without source. The statistics stage maps all terminal paths to the progress component's processedFiles field. SourceRun.processedFiles counts successes alone. The [protocol](../frontend/src/workers/workerProtocol.ts) validates tickets and numeric replies at runtime. See [definitions](analysis-pipeline.md). An absent scope means cached files, an empty scope selects the whole repository and a relative directory selects descendants. The run tracks acquisition or processing phase, retrieved files, reserved bytes, request count and file issues. A successful file records ingestion and statistics separately from parsing and symbols. A continuation can provide validated remaining symbol count and bytes on the first ticket. The future graph provider's AnalysisResult stays separate.
 
 ## Syntax results
 
