@@ -38,7 +38,7 @@ for (const [path, source, root, expected] of samples) {
     assert.equal(parsing.root, root)
     assert.ok(parsing.visited > parsing.named)
     assert.ok(parsing.preview.some(n => n.type === expected))
-    assert.ok(validReply({ ...identity, type: 'FILE_COMPLETED', path, metrics: measure(source), parsing }))
+    assert.ok(validReply({ ...identity, type: 'FILE_COMPLETED', path, metrics: measure(source), parsing, symbols: { status: 'failed' } }))
     assert.ok(!JSON.stringify(parsing).includes(source))
   })
 }
@@ -49,7 +49,7 @@ test('empty files parse and recovered ERROR and missing nodes have ordered range
     const parsing = await manager.parse('JavaScript', source)
     assert.equal(parsing.status, 'parsed-with-errors')
     assert.equal(parsing.diagnostics[0].kind, kind)
-    assert.ok(validReply({ ...identity, type: 'FILE_COMPLETED', path: 'a.js', metrics: measure(source), parsing }))
+    assert.ok(validReply({ ...identity, type: 'FILE_COMPLETED', path: 'a.js', metrics: measure(source), parsing, symbols: { status: 'failed' } }))
   }
   assert.equal((await manager.parse('JavaScript', 'let x = 1')).status, 'parsed')
 })
@@ -143,7 +143,7 @@ test('grammar fetch failures preserve statistics and allow another language', as
   } }))
   const parsing = await m.parse('Python', 'a=1')
   assert.equal(parsing.reason, 'grammar')
-  assert.ok(validReply({ ...identity, path: 'a.py', type: 'FILE_COMPLETED', parsing, metrics: measure('a=1') }))
+  assert.ok(validReply({ ...identity, path: 'a.py', type: 'FILE_COMPLETED', parsing, symbols: { status: 'skipped' }, metrics: measure('a=1') }))
   assert.equal((await m.parse('JavaScript', 'x=1')).status, 'parsed')
   m.dispose()
 })
@@ -159,8 +159,8 @@ test('protocol blocks extra fields, false status, wrong grammar, invalid depth, 
     { preview: [{ ...root, depth: 10 }] }, { preview: [{ ...root, to: -1 }] },
     { preview: [{ ...root, from: 6, to: 3 }] }, { preview: [{ ...root, endLine: 30 }] },
     { preview: [{ ...root, text: 'private' }] },
-  ]) assert.equal(validReply({ ...base, parsing: { ...parsing, ...changes } }), false)
-  assert.ok(validReply({ ...base, path: 'README.md', parsing: { status: 'unsupported' } }))
+  ]) assert.equal(validReply({ ...base, symbols: { status: 'failed' }, parsing: { ...parsing, ...changes } }), false)
+  assert.ok(validReply({ ...base, path: 'README.md', symbols: { status: 'unsupported' }, parsing: { status: 'unsupported' } }))
   assert.equal(validRequest({ ...identity, treeSha: '', type: 'PROCESS_FILE', path: 'a.ts', content: '', last: true }), false)
 })
 

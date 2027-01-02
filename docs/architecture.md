@@ -36,6 +36,10 @@ A single [analysis controller](../frontend/src/services/analysis/analysisControl
 
 The [Tree-sitter integration](tree-sitter.md) adds a lazy WebAssembly runtime and four fixed grammar assets inside the analysis worker. The controller validates bounded syntax results before publication. The read-only viewer checks file and snapshot identity before converting ranges to temporary CodeMirror decorations. Display highlighting remains independent.
 
+## Symbol extraction
+
+After syntax inspection, the same worker uses the live tree for [bounded symbol extraction](symbol-extraction.md) before cleanup. A cursor and lexical scope stack produce flat records in source order. The controller validates their ancestry and builds a transient index in the current analysis snapshot. Dashboard totals, the active-file outline and workspace search share these records. Navigation selects cached text by identity and reuses the read-only editor.
+
 ## Planned processing
 
 FastAPI independently serves project and health JSON. The diagram shows the proposed processing paths. The full graph analyzers and AI layer remain planned.

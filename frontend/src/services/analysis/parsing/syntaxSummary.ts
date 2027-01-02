@@ -1,7 +1,7 @@
 import type { Node, Tree } from 'web-tree-sitter'
 import { limits, type SyntaxDiagnostic, type SyntaxNodePreview } from '../../../types/parsing.ts'
 
-function range(node: Node) {
+export function range(node: Node) {
   const start = node.startPosition, end = node.endPosition
   return {
     from: node.startIndex, to: node.endIndex, startLine: start.row, startColumn: start.column,

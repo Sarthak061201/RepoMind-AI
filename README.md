@@ -8,7 +8,7 @@ RepoMind AI is a local-first repository intelligence project. When imports span 
 
 The [public preview](https://repomind-ai.pages.dev/) is deployed on Cloudflare Pages from main. Phase 2 is complete. Phase 3 ingestion and Phase 4 browser analysis are in progress. This checkout includes a read-only File Explorer and local source statistics. Changes reach the site through the existing deployment pipeline once merged.
 
-Select **Open Workspace** to get started. Browser mode requires no installation, login, token or FastAPI server. Source preview, statistics and bounded syntax inspection are available. Dependency analysis is planned.
+Select **Open Workspace** to get started. Browser mode requires no installation, login, token or FastAPI server. Source preview, statistics, syntax inspection and named symbol search are available. Dependency analysis is planned.
 
 | Route | Available today |
 | --- | --- |
@@ -66,7 +66,11 @@ The same action parses Python, JavaScript including JSX, TypeScript and TSX in a
 
 Job progress includes skips and failures. Coverage counts only successes against eligible paths in the available tree. See the [analysis pipeline](docs/analysis-pipeline.md) for definitions and limits.
 
-Planned work includes ZIP imports, symbol extraction, dependency visualization, complexity metrics, what-if analysis and review of existing Dependabot alerts. Optional local AI assistance will come after the analysis data is ready.
+### Code Structure
+
+Choose **Explore Symbols** after analysis to search named definitions by name, scope, kind or path. In File Explorer use **Outline** for the active file and **Symbols** for all analyzed files. Select a result to highlight its identifier. The [symbol extraction guide](docs/symbol-extraction.md) explains supported forms, partial results and limits.
+
+Planned work includes ZIP imports, dependency visualization, complexity metrics, what-if analysis and review of existing Dependabot alerts. Optional local AI assistance will come after the analysis data is ready.
 
 ## Structure and stack
 

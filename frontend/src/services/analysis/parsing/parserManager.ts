@@ -1,4 +1,4 @@
-import type { Language, Parser } from 'web-tree-sitter'
+import type { Language, Parser, Tree } from 'web-tree-sitter'
 import type { FileParsingResult, SupportedLanguage } from '../../../types/parsing'
 import { inspectTree } from './syntaxSummary.ts'
 
@@ -20,7 +20,7 @@ export function createParserManager(init = initialize) {
   const languages = new Map<SupportedLanguage, Promise<Language>>()
   let parser: Parser | undefined
 
-  async function parse(language: SupportedLanguage, source: string): Promise<FileParsingResult> {
+  async function parse(language: SupportedLanguage, source: string, onTree?: (tree: Tree) => void): Promise<FileParsingResult> {
     const start = performance.now()
     let reason: 'runtime' | 'grammar' | 'parse' = 'runtime'
     try {
@@ -41,7 +41,9 @@ export function createParserManager(init = initialize) {
       if (!tree) throw new Error()
       try {
         const parseMs = performance.now() - ready
-        return { ...inspectTree(tree), language, parseMs, initMs: ready - start }
+        const summary = inspectTree(tree)
+        onTree?.(tree)
+        return { ...summary, language, parseMs, initMs: ready - start }
       } finally {
         tree.delete()
       }

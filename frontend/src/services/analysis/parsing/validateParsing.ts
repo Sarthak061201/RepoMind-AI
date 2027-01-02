@@ -6,7 +6,7 @@ const count = (n: number) => Number.isSafeInteger(n) && n >= 0
 const duration = (n: number) => Number.isFinite(n) && n >= 0
 const label = (s: string) => typeof s === 'string' && /^[a-zA-Z_][a-zA-Z_0-9]{0,95}$/.test(s)
 
-function range(r: SourceRange, m: Measurements) {
+export function range(r: SourceRange, m: Measurements) {
   return r && [r.from, r.to, r.startLine, r.endLine, r.startColumn, r.endColumn].every(count) &&
     r.from <= r.to && r.to <= m.sizeBytes && r.startLine <= r.endLine && r.endLine <= m.totalLines &&
     (r.startLine !== 0 || r.from === r.startColumn) && (r.endLine !== 0 || r.to === r.endColumn) &&

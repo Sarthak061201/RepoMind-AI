@@ -55,7 +55,7 @@ export function SourcePreview({ state, onClose, onCancel, onRetry }: Props) {
           {state.status === 'error' && state.error.message}
           {retryAt && ' Retry after ' + new Date(retryAt).toLocaleString()}
         </p>
-        {state.status === 'expired' && <button className="button mt-3" onClick={onRetry}>Reload file</button>}
+        {state.status === 'expired' && <button className="button mt-3" onClick={onRetry}>Reload Source</button>}
         {state.status === 'loading' && <button className="button mt-3" onClick={onCancel}>Cancel request</button>}
         {(state.status === 'error' || state.status === 'cancelled') &&
           <button className="button mt-3" disabled={!!retryAt && ready !== retryAt} onClick={onRetry}>Retry file</button>}

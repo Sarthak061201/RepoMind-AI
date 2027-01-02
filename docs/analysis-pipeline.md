@@ -25,7 +25,7 @@ The source service admits regular, eligible Git blobs only after UTF-8, size, bi
 
 ## Messages and recovery
 
-[Protocol](../frontend/src/workers/workerProtocol.ts) file messages carry jobId, repositoryId, treeSha and path. PROCESS_FILE supplies text. FILE_COMPLETED carries numeric measurements and a separate validated syntax result. Each ticket identifies its blob. Unsupported syntax and parser failures preserve measurements. FILE_FAILED advances to the next entry with a safe warning. Unsupported input yields a generic ERROR. The controller checks the response shape, current ticket and byte count. Late and duplicate tickets cannot contribute statistics.
+[Protocol](../frontend/src/workers/workerProtocol.ts) file messages carry jobId, repositoryId, treeSha and path. PROCESS_FILE supplies text. FILE_COMPLETED carries numeric measurements, a syntax result and a separate validated symbol result. Each ticket identifies its blob. Unsupported syntax and parser failures preserve measurements. FILE_FAILED advances to the next entry with a safe warning. Unsupported input yields a generic ERROR. The controller checks the response shape, current ticket and byte count. Late and duplicate tickets cannot contribute statistics.
 
 Cancel Analysis stops scheduling, detaches handlers, clears the pending queue and watchdog, and immediately terminates the worker even during synchronous computation. Normal completion releases the same resources. Startup errors, invalid responses, runtime errors and a 30-second response timeout stop the run with a warning. Prior successes remain visible. Retry starts a fresh worker. There is no main-thread processing fallback.
 
@@ -41,4 +41,4 @@ Navigation preserves jobs. Changing or clearing the repository, replacing the sn
 
 ## Scope
 
-The same worker now runs [Tree-sitter syntax processing](tree-sitter.md) after measurement for supported files. It loads only the required grammars and publishes bounded metrics, diagnostics and named-node previews. No syntax parser is needed for unsupported formats. Full ingestion, aggregate download progress, symbol extraction and dependency analysis remain open.
+The same worker now runs [Tree-sitter syntax processing](tree-sitter.md) after measurement for supported files. It loads only the required grammars and publishes bounded metrics, diagnostics and named-node previews. No syntax parser is needed for unsupported formats. [Named symbols](symbol-extraction.md) come from the same live tree after syntax inspection. The worker releases its symbol cursor and then deletes the tree. Failed extraction preserves the syntax summary and source measurements. Full ingestion, aggregate download progress and dependency analysis remain open.

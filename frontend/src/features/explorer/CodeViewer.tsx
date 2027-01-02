@@ -10,10 +10,14 @@ import type { SourceState } from '../../services/github/sourceService'
 import { useRepositoryWorkspace } from '../../workspace/RepositoryWorkspaceProvider'
 import { editorLanguage, loadLanguage } from './languages'
 import { SyntaxStructure } from '../analysis/SyntaxStructure'
+import type { CodeSymbol } from '../../types/symbols'
+import { sameFile } from '../../services/analysis/symbols/symbolIndex'
 import type { SourceRange } from '../../types/parsing'
 import { findPanel } from './findPanel'
 
 interface Props {
+  target?: CodeSymbol
+  request?: { jobId: number; id: string }
   source: Extract<SourceState, { status: 'success' }>
   preferences: PreferenceControls
   expanded: boolean
@@ -24,7 +28,7 @@ const wrap = new Compartment()
 const highlight = new Compartment()
 const grammar = new Compartment()
 
-export default function CodeViewer({ source, preferences, expanded, expand }: Props) {
+export default function CodeViewer({ target, request, source, preferences, expanded, expand }: Props) {
   const { actions } = useRepositoryWorkspace()
   const { file, node, cached } = source
   const { fontSize, wordWrap } = preferences.editor
@@ -117,6 +121,13 @@ export default function CodeViewer({ source, preferences, expanded, expand }: Pr
       if (editor.current === view) view.dispatch({ effects: highlight.reconfigure([]) })
     }, 2400)
   }
+
+  useLayoutEffect(() => {
+    const doc = editor.current?.state.doc
+    if (!target || !doc || !sameFile(target, file)) return
+    const { from, to } = target.nameRange
+    if (from >= 0 && to <= doc.length && doc.sliceString(from, to) === target.name) reveal(target.nameRange)
+  }, [target, request, file])
 
   function go(value: string) {
     const view = editor.current

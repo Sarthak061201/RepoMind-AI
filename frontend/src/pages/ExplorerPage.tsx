@@ -1,4 +1,4 @@
-import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import {
   ArrowLeft, Braces, ChevronRight, Copy, Crosshair, FileCode2, FileJson, FileText, FolderTree,
   GitBranch, MoreHorizontal, RefreshCw, RotateCcw, X,
@@ -10,6 +10,8 @@ import { tabLabel } from '../workspace/workspace'
 import { RepositoryTree, TreeFiles, TreeStats } from '../features/repository/RepositoryTree'
 import { SourcePreview, SourceSummary } from '../features/repository/SourcePreview'
 import { SourceAnalysis } from '../features/analysis/SourceAnalysis'
+import { SymbolBrowser } from '../features/analysis/SymbolBrowser'
+import type { CodeSymbol } from '../types/symbols'
 import './explorer.css'
 
 const CodeViewer = lazy(() => import('../features/explorer/CodeViewer'))
@@ -81,7 +83,27 @@ function Breadcrumbs({ path, reveal }: { path: string; reveal: (path: string) =>
 export default function ExplorerPage({ preferences }: { preferences: PreferenceControls }) {
   const { metadata, tree: state, actions, source, notice, tabs } = useRepositoryWorkspace()
   const { tree } = state
-  const [reading, setReading] = useState(!!source.node)
+  const [panel, setPanel] = useState(location.hash === '#symbols' ? 'Symbols' : 'Files')
+  const [reading, setReading] = useState(!!source.node && panel !== 'Symbols')
+  const [target, setTarget] = useState<{ jobId: number; id: string }>()
+  const run = useSyncExternalStore(actions.analysis.subscribe,
+    () => panel === 'Files' && !target ? undefined : actions.analysis.snapshot())
+  const selected = target && target.jobId === run?.jobId ? run.index.items.find(item => item.id === target.id) : undefined
+  useLayoutEffect(() => {
+    if (target && (!selected || selected.path !== source.node?.path)) setTarget(undefined)
+  }, [target, selected, source.node])
+
+  function navigate(item: CodeSymbol) {
+    if (!tree || tree.repositoryId !== item.repositoryId || tree.treeSha !== item.treeSha ||
+        !run || !run.index.items.includes(item) || actions.analysis.snapshot() !== run) return
+    const node = tree.nodes.find(n => n.path === item.path && n.sha === item.blobSha)
+    if (!node) return
+    void actions.select(node, true)
+    if (actions.snapshot().source.node === node) {
+      setTarget({ jobId: run.jobId, id: item.id })
+      setReading(true)
+    }
+  }
   const [expanded, setExpanded] = useState(false)
   const [max, setMax] = useState(480)
   const layout = useRef<HTMLDivElement>(null)
@@ -101,6 +123,7 @@ export default function ExplorerPage({ preferences }: { preferences: PreferenceC
   function reveal(path: string) {
     setExpanded(false)
     if (window.matchMedia('(max-width: 759px)').matches) setReading(false)
+    setPanel('Files')
     actions.reveal(path)
   }
   if (metadata.status !== 'success') return <section className="feature panel">
@@ -134,20 +157,28 @@ export default function ExplorerPage({ preferences }: { preferences: PreferenceC
     {notice && <p className="editor-notice" role="alert">{notice}</p>}
     <div className="explorer-body" ref={layout} style={{ gridTemplateColumns: width + 'px 6px minmax(0, 1fr)' }}>
       <aside className="file-panel">
-        <div className="file-heading">
-          <strong>Files</strong>
-          <span>{tree.partial ? 'Partial · ' : ''}{tree.totalFiles.toLocaleString()}</span>
-          <button className="ml-auto" title="Reveal active file" disabled={!source.node}
-            onClick={() => { if (source.node) reveal(source.node.path) }}><Crosshair size={16} /></button>
-          <button title="Reset tree width" onClick={() => preferences.updateEditor({ treeWidth: 280 })}><RotateCcw size={15} /></button>
+        <div className="explorer-panels" role="group" aria-label="Explorer panels">
+          {['Files', 'Outline', 'Symbols'].map(name => <button key={name} aria-pressed={panel === name}
+            onClick={() => setPanel(name)}>{name}</button>)}
         </div>
-        {tree.warnings.map(message => <p key={message} className="editor-notice">{message}</p>)}
-        <TreeFiles tree={tree} onSelect={() => setReading(true)} />
-        <details className="explorer-stats">
-          <summary>Structure and eligibility</summary>
-          <TreeStats tree={tree} />
-          <SourceSummary tree={tree} state={source} />
-        </details>
+        {panel === 'Files' ? <>
+          <div className="file-heading">
+            <strong>Files</strong>
+            <span>{tree.partial ? 'Partial · ' : ''}{tree.totalFiles.toLocaleString()}</span>
+            <button className="ml-auto" title="Reveal active file" disabled={!source.node}
+              onClick={() => { if (source.node) reveal(source.node.path) }}><Crosshair size={16} /></button>
+            <button title="Reset tree width" onClick={() => preferences.updateEditor({ treeWidth: 280 })}><RotateCcw size={15} /></button>
+          </div>
+          {tree.warnings.map(message => <p key={message} className="editor-notice">{message}</p>)}
+          <TreeFiles tree={tree} onSelect={() => setReading(true)} />
+          <details className="explorer-stats">
+            <summary>Structure and eligibility</summary>
+            <TreeStats tree={tree} />
+            <SourceSummary tree={tree} state={source} />
+          </details>
+        </> : <SymbolBrowser key={panel + (panel === 'Outline' ? source.node?.path : '') + run?.jobId}
+          run={run} path={source.node?.path} blobSha={source.node?.sha} outline={panel === 'Outline'}
+          selected={selected?.id} navigate={navigate} />}
       </aside>
       <div role="separator" tabIndex={0} className="divider" aria-label="File tree width" aria-orientation="vertical"
         aria-valuemin={200} aria-valuemax={max} aria-valuenow={width}
@@ -174,7 +205,7 @@ export default function ExplorerPage({ preferences }: { preferences: PreferenceC
         {source.status === 'success' ? <>
           <Breadcrumbs key={source.node.path} path={source.node.path} reveal={reveal} />
           <Suspense fallback={<p role="status">Opening viewer...</p>}>
-            <CodeViewer key={source.node.path} source={source} preferences={preferences}
+            <CodeViewer target={selected} request={target} key={source.node.path} source={source} preferences={preferences}
               expanded={focused} expand={() => { setReading(true); setExpanded(!focused) }} />
           </Suspense>
         </> : source.node ? <SourcePreview state={source} onClose={actions.dismiss} onCancel={actions.cancel}

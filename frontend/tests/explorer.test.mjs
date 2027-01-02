@@ -48,7 +48,7 @@ function installWorker(t) {
     complete() {
       const { jobId, repositoryId, treeSha, blobSha, path, content } = this.request
       this.onmessage({ data: { jobId, repositoryId, treeSha, blobSha, path, type: 'FILE_COMPLETED', metrics: measure(content),
-        parsing: { status: 'failed', language: 'TypeScript', reason: 'runtime' } } })
+        symbols: { status: 'skipped' }, parsing: { status: 'failed', language: 'TypeScript', reason: 'runtime' } } })
     }
   }
   t.after(() => {

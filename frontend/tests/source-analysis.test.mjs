@@ -41,7 +41,8 @@ function fixture(t, entries = refs) {
         const { jobId, repositoryId, treeSha, blobSha, path, content } = this.requests.at(-1)
         const language = languageFor(changes.path ?? path)
         const parsing = language ? { status: 'failed', language, reason: 'grammar' } : { status: 'unsupported' }
-        const payload = changes.type === 'FILE_FAILED' ? {} : { metrics: measure(content), parsing }
+        const payload = changes.type === 'FILE_FAILED' ? {} : { metrics: measure(content), parsing,
+          symbols: { status: language ? 'skipped' : 'unsupported' } }
         this.onmessage({ data: { jobId, repositoryId, treeSha, blobSha, path,
           type: 'FILE_COMPLETED', ...payload, ...changes } })
       },
@@ -172,6 +173,7 @@ test('timeout preserves completed measurements and a new worker can finish a ret
           { status: 'failed', language: 'TypeScript', reason: 'grammar' }
         Promise.resolve().then(() => this.onmessage({ data: {
           type: 'FILE_COMPLETED', jobId, repositoryId, treeSha, path, blobSha, parsing, metrics: measure(content),
+          symbols: { status: path === 'README' ? 'unsupported' : 'skipped' },
         } }))
       },
       terminate() { this.terminated = true },

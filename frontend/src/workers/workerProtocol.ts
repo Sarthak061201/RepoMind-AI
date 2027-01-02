@@ -1,3 +1,5 @@
+import type { FileSymbolResult } from '../types/symbols'
+import { validSymbols } from '../services/analysis/symbols/validateSymbols.ts'
 import type { FileParsingResult } from '../types/parsing'
 import { validParsing } from '../services/analysis/parsing/validateParsing.ts'
 import type { JobIdentity, Measurements } from '../types/analysis'
@@ -6,7 +8,7 @@ import { sourceLimit } from '../utils/fileEligibility.ts'
 type Ticket = JobIdentity & { path: string; blobSha: string }
 export type Request = Ticket & { type: 'PROCESS_FILE'; content: string; last: boolean }
 export type Reply =
-  | (Ticket & { type: 'FILE_COMPLETED'; metrics: Measurements; parsing: FileParsingResult })
+  | (Ticket & { type: 'FILE_COMPLETED'; metrics: Measurements; parsing: FileParsingResult; symbols: FileSymbolResult })
   | (Ticket & { type: 'FILE_FAILED' })
   | { type: 'ERROR' }
 
@@ -30,9 +32,10 @@ export function validReply(value: unknown): value is Exclude<Reply, { type: 'ERR
   if (v.type === 'FILE_FAILED') return Object.keys(v).length === 6
   if (v.type !== 'FILE_COMPLETED' || !v.metrics || typeof v.metrics !== 'object') return false
   const { sizeBytes, totalLines, nonEmptyLines, blankLines, characters, longestLine, averageLine } = v.metrics
-  return Object.keys(v).length === 8 && Object.keys(v.metrics).length === 7 &&
+  return Object.keys(v).length === 9 && Object.keys(v.metrics).length === 7 &&
     [sizeBytes, totalLines, nonEmptyLines, blankLines, characters, longestLine].every(n => Number.isSafeInteger(n) && n >= 0) &&
     sizeBytes <= sourceLimit && characters <= sizeBytes && totalLines <= characters &&
     nonEmptyLines + blankLines === totalLines && longestLine <= characters &&
-    Number.isFinite(averageLine) && averageLine >= 0 && averageLine <= longestLine && validParsing(v.parsing, v.path, v.metrics)
+    Number.isFinite(averageLine) && averageLine >= 0 && averageLine <= longestLine && validParsing(v.parsing, v.path, v.metrics) &&
+    validSymbols(v.symbols, v, v.parsing, v.metrics)
 }

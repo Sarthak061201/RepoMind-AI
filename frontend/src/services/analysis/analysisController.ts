@@ -4,6 +4,8 @@ import type { createSourceService } from '../github/sourceService'
 import { validReply, type Request } from '../../workers/workerProtocol.ts'
 import { summarizeEligibility } from '../../utils/fileEligibility.ts'
 import { parsingSummary, supportedCount } from './parsing/languageRegistry.ts'
+import { buildIndex } from './symbols/symbolIndex.ts'
+import { symbolLimits } from '../../types/symbols.ts'
 import { analysisQueue } from './analysisQueue.ts'
 import { percentages, summarize } from './sourceStatistics.ts'
 
@@ -39,6 +41,7 @@ export function createAnalysisController(factory = createWorker, timeout = 30_00
     const warnings: AnalysisWarning[] = []
     let worker: Worker | undefined
     let timer: ReturnType<typeof setTimeout> | undefined
+    let symbolCount = 0, symbolBytes = 0
     let skippedFiles = 0, failedFiles = 0
     let current: typeof queue[number] | undefined
     let stopped = false
@@ -48,6 +51,7 @@ export function createAnalysisController(factory = createWorker, timeout = 30_00
         ...identity, status, startedAt, completedAt: stopped ? Date.now() : undefined,
         durationMs: performance.now() - startTime, currentPath: current?.path,
         eligibleTreeFiles, queuedFiles, processedFiles: files.length, skippedFiles, failedFiles,
+        index: buildIndex(files),
         syntax: parsingSummary(supported, loaded, files),
         partial: tree.partial || files.length < eligibleTreeFiles,
         files: files.slice(), warnings: warnings.slice(), ...summarize(files),
@@ -115,7 +119,15 @@ export function createAnalysisController(factory = createWorker, timeout = 30_00
         if (data.type === 'FILE_FAILED' || data.metrics.sizeBytes !== sizeBytes) {
           failedFiles++
           warnings.push({ code: 'file', filePath: path, severity: 'warning', message: 'Could not calculate file statistics.' })
-        } else files.push({ path, extension, inferredLanguage, blobSha: current.blobSha, parsing: data.parsing, ...data.metrics })
+        } else {
+          const { symbols, parsing } = data
+          if ('items' in symbols) {
+            symbolCount += symbols.items.length
+            symbolBytes += symbols.bytes
+            if (symbolCount > symbolLimits.job || symbolBytes > symbolLimits.jobBytes) return fail()
+          }
+          files.push({ path, extension, inferredLanguage, blobSha: current.blobSha, parsing, symbols, ...data.metrics })
+        }
         next()
       }
       next()

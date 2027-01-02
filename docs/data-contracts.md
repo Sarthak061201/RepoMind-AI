@@ -36,6 +36,10 @@ Every file ticket includes blobSha alongside job, repository, tree and path. PRO
 
 Parsed and parsed-with-errors carry counts, root type, bounded diagnostics and a flat preorder preview with depth. The file owns all ranges. Offsets and columns are UTF-16 in LF-normalized text, zero-based with an exclusive end. parseMs measures the parse call. initMs includes runtime and grammar readiness, parser setup and normalization. ParsingSummary aggregates known support, loaded support, recovery, success, failure, visited counts and parsing duration. See [syntax coverage](tree-sitter.md).
 
+## Symbols
+
+FILE_COMPLETED also carries [FileSymbolResult](../frontend/src/types/symbols.ts). Extracted and partial variants include retained items, bounded warning codes, encoded byte accounting and extraction duration. Unsupported, skipped after parser failure and failed extraction are distinct states. SourceRun.index references the current items and summarizes kinds and file outcomes. The [symbol protocol](symbol-extraction.md) uses snapshot-specific deterministic IDs, parent IDs, zero-based UTF-16 declaration and name ranges, modifiers and bounded parameter metadata. A signature has its own location and does not increment the implementation count.
+
 ## Graph and counts
 
 GraphNode represents a file, module, function, class or external dependency. A known filePath refers to a file entry. GraphEdge connects existing node IDs. The source imports, calls, extends, contains or depends on the target. Metadata holds optional scalar annotations. DependencyGraph can be empty or cyclic.
