@@ -4,6 +4,7 @@ const labels: Record<AnalysisStatus, string> = {
   idle: 'Idle',
   validating: 'Validating repository',
   fetching: 'Retrieving repository files',
+  statistics: 'Calculating source statistics',
   parsing: 'Parsing source code',
   analyzing: 'Building dependency relationships',
   completed: 'Analysis complete',

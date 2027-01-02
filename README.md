@@ -6,9 +6,9 @@ RepoMind AI is a local-first repository intelligence project. When imports span 
 
 ## Status · 0.1.0 · Under development
 
-The [public preview](https://repomind-ai.pages.dev/) is deployed on Cloudflare Pages from main. Phase 2 is complete. Phase 3 is in progress. This checkout adds a dedicated, read-only File Explorer with multiple tabs and syntax highlighting. Changes reach the site through the existing deployment pipeline once merged.
+The [public preview](https://repomind-ai.pages.dev/) is deployed on Cloudflare Pages from main. Phase 2 is complete. Phase 3 ingestion and Phase 4 browser analysis are in progress. This checkout includes a read-only File Explorer and local source statistics. Changes reach the site through the existing deployment pipeline once merged.
 
-Select **Open Workspace** to get started. Browser mode requires no installation, login, token or FastAPI server. Source preview is available. Parsing and code analysis are still planned.
+Select **Open Workspace** to get started. Browser mode requires no installation, login, token or FastAPI server. Source preview and statistics are available. Syntax parsing and dependency analysis are planned.
 
 | Route | Available today |
 | --- | --- |
@@ -58,7 +58,13 @@ Use the toolbar to copy a selection or the full file, wrap lines, adjust font si
 
 CodeMirror 6 highlights JavaScript, JSX, TypeScript, TSX, Python, JSON, HTML, CSS, Markdown, Java, C and C++. Other eligible files use plain text, as do large files and files with unusually long lines. Highlighting does not verify the language or analyze dependencies.
 
-The [progress component](frontend/src/features/analysis/AnalysisProgress.tsx) is ready for future analyzer events. A valid URL starts no analysis. Planned work includes authorized GitHub and ZIP imports, file browsing, symbol extraction, dependency visualization, complexity metrics, repository statistics, what-if analysis and review of existing Dependabot alerts. Optional local AI assistance will come after the analysis data is ready.
+### Source Analysis
+
+Open eligible files, then choose **Analyze Loaded Files** in File Explorer or on the dashboard. A browser worker measures cached text without extra GitHub requests. You can navigate or cancel during processing. **Run Again** takes a new snapshot. **Clear Analysis Results** preserves the repository and open tabs.
+
+Job progress includes skips and failures. Coverage counts only successes against eligible paths in the available tree. See the [analysis pipeline](docs/analysis-pipeline.md) for definitions and limits.
+
+Planned work includes ZIP imports, symbol extraction, dependency visualization, complexity metrics, what-if analysis and review of existing Dependabot alerts. Optional local AI assistance will come after the analysis data is ready.
 
 ## Structure and stack
 

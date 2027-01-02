@@ -1,6 +1,6 @@
 # Execution modes
 
-Browser is the default. Both modes share the landing page, workspace and public GitHub metadata loader. The mode indicator reflects configuration only. Interface preferences can persist locally. The [public preview](https://repomind-ai.pages.dev/) uses browser mode. In either configuration, submitting a validated public homepage requests metadata directly from GitHub. No local service, credentials or model are needed. The dashboard caches up to 20 results in memory for five minutes. Refresh skips the cache and remains subject to GitHub limits. Selected public files can be previewed directly. Analysis, persistence and AI are future work.
+Browser is the default. Both modes share the landing page, workspace and public GitHub metadata loader. The mode indicator reflects configuration only. Interface preferences can persist locally. The [public preview](https://repomind-ai.pages.dev/) uses browser mode. In either configuration, submitting a validated public homepage requests metadata directly from GitHub. No local service, credentials or model are needed. The dashboard caches up to 20 results in memory for five minutes. Refresh skips the cache and remains subject to GitHub limits. Selected public files can be previewed directly. Both configurations run [source statistics](analysis-pipeline.md) in a browser worker on explicit request. Unsupported browsers retain file viewing and show an analysis error. Neither mode persists source or results. Parsing and AI remain planned.
 
 ## File tree limits
 

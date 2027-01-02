@@ -29,7 +29,9 @@ export default function App() {
   useLayoutEffect(() => {
     document.title = path === '/' ? appConfig.appName + ' | Repository intelligence'
       : (route?.title ?? '404 · Page not found') + ' | ' + appConfig.appName
-    window.scrollTo(0, 0)
+    if (path === '/dashboard' && location.hash === '#source-analysis') {
+      document.getElementById('source-analysis')?.scrollIntoView({ block: 'center' })
+    } else window.scrollTo(0, 0)
     document.querySelector<HTMLElement>('main')?.focus({ preventScroll: true })
   }, [path, route])
 

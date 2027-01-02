@@ -63,10 +63,21 @@ export function fileEligibility(node: TreeNode): FileEligibility {
   return result('unsupported', 'Source preview is unavailable for this file type.')
 }
 
+// Nodes are immutable for the lifetime of a workspace snapshot.
+const summaries = new WeakMap<TreeNode[], ReturnType<typeof countEligibility>>()
+
 export function summarizeEligibility(tree: RepositoryTree) {
+  const counts = summaries.get(tree.nodes) ?? Object.freeze(countEligibility(tree))
+  summaries.set(tree.nodes, counts)
+  return counts
+}
+
+function countEligibility(tree: RepositoryTree) {
+  const seen = new Set<string>()
   const counts = { eligible: 0, dependency: 0, generated: 0, binary: 0, sensitive: 0, oversized: 0, unsupported: 0, invalid: 0 }
   for (const node of tree.nodes) {
-    if (node.type !== 'file') continue
+    if (node.type !== 'file' || seen.has(node.path)) continue
+    seen.add(node.path)
     const { eligible, category } = fileEligibility(node)
     if (eligible) counts.eligible++
     else if (category !== 'source' && category !== 'documentation' && category !== 'configuration' &&

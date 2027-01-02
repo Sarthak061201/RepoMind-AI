@@ -1,4 +1,5 @@
-import { ChevronRight, History, LockKeyhole } from 'lucide-react'
+import { SourceAnalysis } from '../features/analysis/SourceAnalysis'
+import { ChevronRight, LockKeyhole } from 'lucide-react'
 import { tools } from '../config/navigation'
 import { icons, Link } from '../components/Navigation'
 import { RepositoryInput } from '../features/repository/RepositoryInput'
@@ -8,6 +9,7 @@ export default function DashboardPage() {
     <h1>Repository Dashboard</h1>
     <p className="intro">Review public GitHub repository details and activity.</p>
     <RepositoryInput />
+    <SourceAnalysis />
     <div className="dashboard-grid">
       <section>
         <h2>Workspace tools</h2>
@@ -23,12 +25,7 @@ export default function DashboardPage() {
         </div>
       </section>
       <section>
-        <h2>Recent repositories</h2>
-        <div className="panel recent">
-          <History size={27} strokeWidth={1.5} />
-          <h3>No repositories analyzed yet.</h3>
-          <p>Recent projects will appear here once analysis is available.</p>
-        </div>
+        <h2>Workspace privacy</h2>
         <aside className="privacy">
           <LockKeyhole size={17} className="text-mint" />
           <div><h3>Browser privacy</h3>

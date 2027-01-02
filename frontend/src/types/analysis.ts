@@ -5,6 +5,7 @@ export type AnalysisStatus =
   | 'idle'
   | 'validating'
   | 'fetching'
+  | 'statistics'
   | 'parsing'
   | 'analyzing'
   | 'completed'
@@ -19,6 +20,54 @@ export interface AnalysisProgress {
   totalFiles: number | null
   percentage: number | null
   message?: string
+}
+
+export interface JobIdentity {
+  jobId: number
+  repositoryId: number
+  treeSha: string
+}
+
+export interface Measurements {
+  sizeBytes: number
+  totalLines: number
+  nonEmptyLines: number
+  blankLines: number
+  characters: number
+  longestLine: number
+  averageLine: number
+}
+
+export interface FileStatistics extends Measurements {
+  path: string
+  extension: string | null
+  inferredLanguage: string | null
+}
+
+export interface SourceRun extends JobIdentity {
+  status: 'statistics' | 'completed' | 'failed' | 'cancelled'
+  startedAt: number
+  completedAt?: number
+  durationMs: number
+  currentPath?: string
+  eligibleTreeFiles: number
+  queuedFiles: number
+  processedFiles: number
+  skippedFiles: number
+  failedFiles: number
+  progress: number
+  coverage: number
+  partial: boolean
+  files: FileStatistics[]
+  totalProcessedBytes: number
+  totalLines: number
+  nonEmptyLines: number
+  blankLines: number
+  languageDistribution: Record<string, number>
+  extensionDistribution: Record<string, number>
+  largestProcessedFile?: FileStatistics
+  longestProcessedFileByLines?: FileStatistics
+  warnings: AnalysisWarning[]
 }
 
 /** Observed counts for the discovered part of the repository. */

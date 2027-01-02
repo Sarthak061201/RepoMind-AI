@@ -1,6 +1,8 @@
 # Cloudflare Pages deployment
 
-The [public preview](https://repomind-ai.pages.dev/) is live. Cloudflare Pages automatically builds main. Phase 2 is complete. Phase 3 metadata changes require the normal main branch deployment before they appear there. No Workers, Pages Functions or backend are needed.
+The [public preview](https://repomind-ai.pages.dev/) is live. Cloudflare Pages automatically builds main. Phase 2 is complete. Workspace changes reach production through the normal main branch deployment. No Cloudflare Workers, Pages Functions or backend are needed.
+
+Vite bundles the [statistics worker](analysis-pipeline.md) into dist/assets/analysis.worker-*.js. Run npm run build and npm exec vite preview from frontend. Check the landing page creates no worker, then analyze loaded files and verify the same-origin JavaScript worker loads with no GitHub requests. If a CSP is configured, allow worker-src 'self' and keep external worker origins blocked.
 
 The repository contains no deployment headers file or HTML CSP. No hosting changes are required. If a CSP is introduced, allow https://api.github.com in connect-src. Test the dashboard with a valid public URL after deployment. Expect a single metadata GET on a cache miss and possibly a browser CORS preflight. Redirects are rejected.
 
@@ -30,7 +32,7 @@ Before publishing, open /dashboard and /settings directly, refresh each and exer
 ### Resource handling
 
 - Test the [Vite build target](https://vite.dev/guide/build) in current Chrome, Firefox, Edge and Safari including mobile. Feature-detect workers, WebAssembly and optional storage. Explain missing capabilities and allow cancellation.
-- Future workers should load same-origin modules. Serve grammar binaries as application/wasm, verify asset paths and test CSP for WASM compilation. Evaluate isolation headers before using shared memory. Review each grammar's license and size.
+- Keep future worker modules same-origin. Serve grammar binaries as application/wasm, verify asset paths and test CSP for WASM compilation. Evaluate isolation headers before using shared memory. Review each grammar's license and size.
 - [GitHub REST supports CORS](https://docs.github.com/en/rest/using-the-rest-api/using-cors-and-jsonp-to-make-cross-origin-requests). Test each endpoint and redirect from the deployed origin. Archive and raw hosts may differ. Stop with a useful error when access is blocked.
 - [REST limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) normally allow 60 unauthenticated requests per IP per hour. One request per file can exhaust this well before 2,000 files. The [Contents API](https://docs.github.com/en/rest/repos/contents) caps a directory listing at 1,000 entries. Check recursive tree truncation, bound concurrency and honor retry headers. Offer a partial result with explicit gaps or retry later.
 - Bound transferred and decoded bytes separately. Parsing, graph layout and copies may consume much more memory than the source. Release buffers promptly. Handle storage quota errors without requiring persistence.

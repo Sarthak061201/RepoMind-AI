@@ -18,7 +18,8 @@ const questions = [
   ['How do I search a file?', 'Focus the viewer and press Ctrl+F or Command+F for literal search. Enter finds the next match and Shift+Enter finds the previous one. Escape closes search. The toolbar also offers Go to line and line wrapping.'],
   ['Why is a file plain text or expired?', 'Large files, long lines and unsupported languages use plain text. Highlighting is for reading only. Expired tabs require an explicit reload from GitHub. Only interface preferences persist across browser reloads.'],
   ['Why did a load fail?', 'Check the URL, public access and your connection. GitHub limits requests by network address. Wait until the indicated time before retrying a limited request.'],
-  ['Is repository analysis available?', 'No. Selected files are available for read-only preview. Parsing and analysis are planned.'],
+  ['How do I calculate source statistics?', 'Load the file tree, open eligible files and choose Analyze Loaded Files in File Explorer or on the dashboard. A local Web Worker measures only cached text. Closing tabs keeps cached files available until expiry or eviction. Cancel Analysis stops the worker. Run Again includes newly loaded files. Clear Analysis Results keeps the workspace.'],
+  ['Why can job progress reach 100% with low coverage?', 'Progress includes skipped and failed files. Coverage counts successful files divided by eligible paths in the available tree. A truncated tree can omit files. Non-empty lines include comments. Syntax parsing and dependency extraction are planned.'],
   ['Do I need an AI model?', 'No. Core functionality is independent of AI. Local AI assistance is planned as an optional addition.'],
   ['Where can I follow development?', 'Use the project repository and development roadmap links on this page.'],
 ]

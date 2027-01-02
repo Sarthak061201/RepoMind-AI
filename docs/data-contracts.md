@@ -26,6 +26,10 @@ RepositoryFile describes a discovered file or directory. Normalize separators to
 
 Entry, node and edge IDs are opaque and unique within their respective collections in a snapshot. Derive them deterministically from normalized paths, symbol kind and location, or endpoint IDs and relation kind. Distinguish duplicate symbols and parallel edges. Do not use array offsets or display labels as identity.
 
+## Source runs
+
+SourceRun identifies one job by jobId, repositoryId and treeSha. It records epoch milliseconds for start and end, monotonic elapsed milliseconds, queued and terminal counts, known eligibility, percentages, partial status, warnings and FileStatistics without source. The statistics stage maps all terminal paths to the progress component's processedFiles field. SourceRun.processedFiles counts successes alone. The [protocol](../frontend/src/workers/workerProtocol.ts) validates tickets and numeric replies at runtime. See [definitions](analysis-pipeline.md). The future graph provider's AnalysisResult stays separate.
+
 ## Graph and counts
 
 GraphNode represents a file, module, function, class or external dependency. A known filePath refers to a file entry. GraphEdge connects existing node IDs. The source imports, calls, extends, contains or depends on the target. Metadata holds optional scalar annotations. DependencyGraph can be empty or cyclic.

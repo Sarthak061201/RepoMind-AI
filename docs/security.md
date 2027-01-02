@@ -2,6 +2,8 @@
 
 ## Current controls
 
+[Source statistics](analysis-pipeline.md) use a fixed application worker URL. The controller sends only one validated cached string and its ticket at a time. The worker treats text as data, has no network or credential integration and returns numeric measurements or fixed failure types. User-facing warnings omit raw exceptions and source. Results stay in memory and are discarded on snapshot replacement, workspace disposal or reload. Cancellation terminates the worker immediately.
+
 Both servers default to loopback. The API permits one configured local browser origin and GET for CORS, without credentials. CORS limits browser access to responses and provides no authentication. Keep the services off public networks. Development docs and optional debug output are disabled outside development. Leave debug off when handling sensitive data.
 
 The workspace stores only interface choices in localStorage under `repomind.theme`, `repomind.sidebar`, `repomind.editor.fontSize`, `repomind.editor.wordWrap` and `repomind.editor.treeWidth`. Reset removes just these keys. Blocked storage leaves in-memory controls available. No repository data is saved.

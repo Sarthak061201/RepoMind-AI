@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { setImmediate as tick } from 'node:timers/promises'
+import { measure } from '../src/services/analysis/sourceStatistics.ts'
 import { createWorkspace, tabLabel } from '../src/workspace/workspace.ts'
 import { editorLanguage, loadLanguage } from '../src/features/explorer/languages.ts'
 import { readEditorSettings, saveEditorSettings, resetPreferences, editorDefaults } from '../src/preferences.ts'
@@ -35,6 +36,68 @@ async function setup(t) {
   await trees.load(snapshot().metadata.details)
   const files = paths.map(path => snapshot().tree.tree.nodes.find(node => node.path === path))
   return { ...workspace, fixture, files, calls: () => fetch.mock.calls }
+}
+
+function installWorker(t) {
+  const workers = []
+  const original = globalThis.Worker
+  globalThis.Worker = class {
+    constructor() { workers.push(this) }
+    postMessage(message) { this.request = message }
+    terminate() { this.terminated = true }
+    complete() {
+      const { content, ...ticket } = this.request
+      this.onmessage({ data: { ...ticket, type: 'FILE_COMPLETED', metrics: measure(content) } })
+    }
+  }
+  t.after(() => {
+    if (original) globalThis.Worker = original
+    else delete globalThis.Worker
+  })
+  return workers
+}
+
+test('analysis survives navigation and tab closure without fetching, persisting or including blocked paths', async t => {
+  const workers = installWorker(t)
+  const w = await setup(t)
+  const writes = []
+  globalThis.localStorage = { setItem: key => writes.push(key) }
+  t.after(() => { delete globalThis.localStorage })
+  await w.select(w.files[0])
+  await w.select(w.files[2])
+  const leave = w.analysis.subscribe(() => {})
+  w.analyze()
+  leave()
+  w.close()
+  assert.equal(workers[0].request.path, paths[0])
+  workers[0].complete()
+  assert.equal(w.analysis.snapshot().processedFiles, 1)
+  assert.equal(w.analysis.snapshot().status, 'completed')
+  assert.equal(w.snapshot().tabs.length, 0)
+  w.analysis.clear()
+  w.analyze()
+  workers[1].complete()
+  assert.equal(w.calls().length, 3)
+  assert.deepEqual(writes, [])
+})
+
+for (const action of ['replacement', 'revision', 'clear', 'dispose']) {
+  test('analysis releases worker and snapshot on ' + action, async t => {
+    const workers = installWorker(t)
+    const w = await setup(t)
+    await w.select(w.files[0])
+    w.analyze()
+    const late = workers[0].onmessage
+    if (action === 'replacement') w.metadata.load('github.com/org/another')
+    else if (action === 'revision') {
+      w.fixture.revision = 'b'
+      await w.trees.load(w.snapshot().metadata.details, true)
+    } else w[action]()
+    late({ data: null })
+    assert.equal(workers[0].terminated, true)
+    assert.equal(workers[0].onmessage, null)
+    assert.equal(w.analysis.snapshot(), undefined)
+  })
 }
 
 test('route subscriptions preserve the repository, tree, search, folders and cached selection without fetching', async t => {

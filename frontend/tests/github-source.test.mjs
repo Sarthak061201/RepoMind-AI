@@ -46,6 +46,21 @@ function setup(t, nodes, respond = () => new Response('abc'), options, details =
   return { ...service, state: () => state, quota: () => quota, calls: () => fetch.mock.calls }
 }
 
+test('analysis reads do not renew cache entries, expose mutable metadata or fetch missing text', async t => {
+  const node = file('app.js', 3)
+  const s = setup(t, [node])
+  await s.select(node)
+  const [ref] = s.list()
+  assert.equal('content' in ref, false)
+  assert.equal(s.read(ref), 'abc')
+  assert.equal(s.read({ ...ref, path: 'wrong' }), undefined)
+  t.mock.method(Date, 'now', () => Date.parse(ref.fetchedAt) + 300001)
+  assert.equal(s.read(ref), undefined)
+  assert.deepEqual(s.list(), [])
+  assert.equal(s.state().status, 'expired')
+  assert.equal(s.calls().length, 1)
+})
+
 test('blocked entries, malformed sizes, links, submodules and foreign nodes never issue requests', async t => {
   const nodes = [file('a.ts', null), file('a.py', -1), file('a.txt', sourceLimit + 1), file('a.txt', 1.5),
     file('.env'), file('key.pem'), file('x.zip'), { ...file('a.py'), mode: '120000' }, { ...file('a.py'), sha: '../bad' },

@@ -14,7 +14,7 @@ function bytes(size: number) {
   return size < 1024 ? size + ' B' : formatSize(size / 1024)
 }
 
-export function RepositoryTree() {
+export function TreeAction({ label = 'Load File Tree' }: { label?: string }) {
   const { metadata, tree: state, actions } = useRepositoryWorkspace()
   const onCancel = actions.trees.cancel
   function onLoad(refresh: boolean) {
@@ -29,16 +29,23 @@ export function RepositoryTree() {
     return () => clearTimeout(timer)
   }, [retryAt])
   const loading = status === 'loading'
+  return loading ? <button className="button" onClick={onCancel}>Cancel tree load</button> :
+    <button disabled={!!retryAt && readyAt !== retryAt} className={tree ? 'button' : 'button primary'} onClick={() => onLoad(!!tree || !!error)}>
+      {tree && <RefreshCw size={15} />}{error ? 'Retry tree' : tree ? 'Refresh tree' : label}
+    </button>
+}
+
+export function RepositoryTree() {
+  const { tree: state } = useRepositoryWorkspace()
+  const { status, tree, error } = state
+  const loading = status === 'loading'
   return <section className="file-tree" aria-label="Repository structure">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2><FolderTree size={19} className="text-mint" />File tree</h2>
         <p>Browse the default branch and select a file for a read-only preview.</p>
       </div>
-      {loading ? <button className="button" onClick={onCancel}>Cancel tree load</button> :
-        <button disabled={!!retryAt && readyAt !== retryAt} className={tree ? 'button' : 'button primary'} onClick={() => onLoad(!!tree || !!error)}>
-          {tree && <RefreshCw size={15} />}{error ? 'Retry tree' : tree ? 'Refresh tree' : 'Load File Tree'}
-        </button>}
+      <TreeAction />
     </header>
     <div role="status" className="mt-2">
       {loading && 'Loading file tree from GitHub...'}

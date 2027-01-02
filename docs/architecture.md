@@ -20,7 +20,7 @@ The shared workspace owns a [source service](../frontend/src/services/github/sou
 
 A cache miss uses GET /repos/{owner}/{repo}/git/blobs/{blobSha} with GitHub's [raw response media type](https://docs.github.com/en/rest/git/blobs#get-a-blob). The same client enforces quota deadlines for metadata, tree and blob requests. The reader checks declared and streamed sizes and decodes strict UTF-8. Only validated text is cached. The preview renders bounded chunks in a preformatted text element.
 
-Selecting a different file or closing the preview cancels pending work. Disposing the tree also clears cached source and expiry timers. An unchanged complete tree SHA retains node identities. Changed or partial snapshots invalidate tabs and previous source references. Failures leave metadata and the tree available for independent retry. There is no background prefetch or repository analysis.
+Selecting a different file or closing the preview cancels pending work. Disposing the tree also clears cached source and expiry timers. An unchanged complete tree SHA retains node identities. Changed or partial snapshots invalidate tabs and previous source references. Failures leave metadata and the tree available for independent retry. Background processing never prefetches source.
 
 ## File Explorer
 
@@ -28,9 +28,13 @@ The /explorer route loads lazily. The dashboard and file panel share TreeFiles, 
 
 State and view extensions disable editing. Local dynamic imports select Lezer grammars for JavaScript/JSX/TypeScript/TSX, Python, JSON, HTML, CSS, Markdown, Java and C/C++. Language modules may share grammars, particularly Markdown and HTML. The editor starts with plain text and retains it if language loading fails. Literal search is scoped to this editor. Display parsing emits no analysis events.
 
+## Source statistics
+
+A single [analysis controller](../frontend/src/services/analysis/analysisController.ts) in the shared workspace schedules cached files on a lazy dedicated module worker. Its separate subscription keeps file progress updates local to analysis controls. Dashboard and Explorer share cancellation, results and coverage. See the [pipeline diagram and lifecycle](analysis-pipeline.md).
+
 ## Planned processing
 
-FastAPI independently serves project and health JSON. The diagram shows the proposed processing paths. Neither analyzer nor the AI layer exists today.
+FastAPI independently serves project and health JSON. The diagram shows the proposed processing paths. The full graph analyzers and AI layer remain planned.
 
 ```mermaid
 flowchart TD

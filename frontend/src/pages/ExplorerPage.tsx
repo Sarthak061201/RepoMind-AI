@@ -9,6 +9,7 @@ import { useRepositoryWorkspace } from '../workspace/RepositoryWorkspaceProvider
 import { tabLabel } from '../workspace/workspace'
 import { RepositoryTree, TreeFiles, TreeStats } from '../features/repository/RepositoryTree'
 import { SourcePreview, SourceSummary } from '../features/repository/SourcePreview'
+import { SourceAnalysis } from '../features/analysis/SourceAnalysis'
 import './explorer.css'
 
 const CodeViewer = lazy(() => import('../features/explorer/CodeViewer'))
@@ -127,6 +128,7 @@ export default function ExplorerPage({ preferences }: { preferences: PreferenceC
         <button title="Refresh tree" onClick={() => void actions.trees.load(repo, true)}><RefreshCw size={16} /></button>}
       <button title="Clear repository" onClick={actions.clear}><X size={16} /></button>
     </header>
+    <SourceAnalysis compact />
     {state.error && <p className="editor-notice" role="alert">{state.error.message}
       {state.error.retryAt && ' ' + new Date(state.error.retryAt).toLocaleString()}</p>}
     {notice && <p className="editor-notice" role="alert">{notice}</p>}

@@ -22,10 +22,20 @@ function countLines(text: string) {
   return lines + Number(!!text && !/[\r\n]$/.test(text))
 }
 
+export const cacheFileLimit = 30
+export interface CachedReference {
+  key: string
+  path: string
+  fetchedAt: string
+  sizeBytes: number
+  extension: string | null
+  inferredLanguage: string | null
+}
+
 // A workspace owns one source service per tree snapshot.
 export function createSourceService(repo: GitHubRepositoryDetails, tree: RepositoryTree,
   update: (state: SourceState) => void, quota: (limits: Limits | null) => void,
-  { maxFiles = 30, maxBytes = 10 * 1024 ** 2, lifetime = 300_000, timeout = 20_000 } = {}) {
+  { maxFiles = cacheFileLimit, maxBytes = 10 * 1024 ** 2, lifetime = 300_000, timeout = 20_000 } = {}) {
   const cache = new Map<string, SourceFile>()
   let bytes = 0
   let selection: Selection = { status: 'idle' }
@@ -47,11 +57,7 @@ export function createSourceService(repo: GitHubRepositoryDetails, tree: Reposit
         bytes -= file.sizeBytes
       } else next = Math.min(next, remaining)
     }
-    if (Number.isFinite(next)) expiry = setTimeout(() => {
-      trim()
-      publish(selection.status === 'success' && ![...cache.values()].includes(selection.file)
-        ? { status: 'expired', node: selection.node } : selection)
-    }, next)
+    if (Number.isFinite(next)) expiry = setTimeout(refreshCache, next)
   }
 
   function stop() {
@@ -144,5 +150,24 @@ export function createSourceService(repo: GitHubRepositoryDetails, tree: Reposit
     }
   }
 
-  return { select, close, cancel, dispose }
+  function refreshCache() {
+    const before = cache.size
+    trim()
+    if (cache.size !== before) publish(selection.status === 'success' && ![...cache.values()].includes(selection.file)
+      ? { status: 'expired', node: selection.node } : selection)
+  }
+
+  function list(): CachedReference[] {
+    refreshCache()
+    return Array.from(cache, ([key, { path, fetchedAt, sizeBytes, extension, inferredLanguage }]) =>
+      ({ key, path, fetchedAt, sizeBytes, extension, inferredLanguage }))
+  }
+
+  function read(ref: CachedReference) {
+    refreshCache()
+    const file = cache.get(ref.key)
+    if (file && file.path === ref.path && file.fetchedAt === ref.fetchedAt) return file.content
+  }
+
+  return { select, close, cancel, dispose, list, read }
 }

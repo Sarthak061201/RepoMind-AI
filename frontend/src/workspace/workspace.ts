@@ -1,3 +1,4 @@
+import { createAnalysisController } from '../services/analysis/analysisController.ts'
 import { createRepositoryService, type MetadataState } from '../services/github/repositoryService.ts'
 import { createTreeService, type TreeState } from '../services/github/repositoryTreeService.ts'
 import { createSourceService, type SourceState } from '../services/github/sourceService.ts'
@@ -35,6 +36,7 @@ export function tabLabel(node: TreeNode, tabs: TreeNode[]) {
 
 export function createWorkspace() {
   let state: Workspace = { value: '', metadata: { status: 'idle' }, tree: { status: 'idle' }, ...emptySnapshot() }
+  const analysis = createAnalysisController()
   const listeners = new Set<() => void>()
   const positions = new Map<TreeNode, Position>()
   let sources: ReturnType<typeof createSourceService> | undefined
@@ -64,6 +66,7 @@ export function createWorkspace() {
       update({ tree })
       return
     }
+    analysis.clear()
     sources?.dispose()
     positions.clear()
     sources = tree.tree && state.metadata.status === 'success'
@@ -127,6 +130,10 @@ export function createWorkspace() {
     subscribe(listener: () => void) {
       listeners.add(listener)
       return () => { listeners.delete(listener) }
+    },
+    analysis,
+    analyze() {
+      if (sources && state.tree.tree) analysis.start(state.tree.tree, sources)
     },
     metadata, trees, clear, select, close, closeOthers, reveal,
     setValue: (value: string) => update({ value }),
