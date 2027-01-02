@@ -2,7 +2,7 @@
 
 ## Current controls
 
-[Source statistics](analysis-pipeline.md) use a fixed application worker URL. The controller sends only one validated cached string and its ticket at a time. The worker treats text as data, has no network or credential integration and returns numeric measurements or fixed failure types. User-facing warnings omit raw exceptions and source. Results stay in memory and are discarded on snapshot replacement, workspace disposal or reload. Cancellation terminates the worker immediately.
+[Source statistics](analysis-pipeline.md) use a fixed application worker URL. The controller sends only one validated cached string and its ticket at a time. The worker treats text as data, loads only same-origin application code and fixed WASM assets, and returns measurements, bounded syntax metadata or fixed failure types. [Grammar provenance](tree-sitter.md) includes package revisions and digests. Repository paths cannot supply module URLs. Node text, source excerpts and exception details stay out of worker replies. User-facing warnings omit raw exceptions and source. Results stay in memory and are discarded on snapshot replacement, workspace disposal or reload. Cancellation terminates the worker immediately.
 
 Both servers default to loopback. The API permits one configured local browser origin and GET for CORS, without credentials. CORS limits browser access to responses and provides no authentication. Keep the services off public networks. Development docs and optional debug output are disabled outside development. Leave debug off when handling sensitive data.
 

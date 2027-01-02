@@ -8,7 +8,7 @@ RepoMind AI is a local-first repository intelligence project. When imports span 
 
 The [public preview](https://repomind-ai.pages.dev/) is deployed on Cloudflare Pages from main. Phase 2 is complete. Phase 3 ingestion and Phase 4 browser analysis are in progress. This checkout includes a read-only File Explorer and local source statistics. Changes reach the site through the existing deployment pipeline once merged.
 
-Select **Open Workspace** to get started. Browser mode requires no installation, login, token or FastAPI server. Source preview and statistics are available. Syntax parsing and dependency analysis are planned.
+Select **Open Workspace** to get started. Browser mode requires no installation, login, token or FastAPI server. Source preview, statistics and bounded syntax inspection are available. Dependency analysis is planned.
 
 | Route | Available today |
 | --- | --- |
@@ -61,6 +61,8 @@ CodeMirror 6 highlights JavaScript, JSX, TypeScript, TSX, Python, JSON, HTML, CS
 ### Source Analysis
 
 Open eligible files, then choose **Analyze Loaded Files** in File Explorer or on the dashboard. A browser worker measures cached text without extra GitHub requests. You can navigate or cancel during processing. **Run Again** takes a new snapshot. **Clear Analysis Results** preserves the repository and open tabs.
+
+The same action parses Python, JavaScript including JSX, TypeScript and TSX in a dedicated browser worker. Choose **Inspect** under **Syntax Analysis** or expand **Syntax Structure** in File Explorer. Select a named node or diagnostic to reveal its source. Other languages retain statistics. See [Tree-sitter setup and coverage](docs/tree-sitter.md).
 
 Job progress includes skips and failures. Coverage counts only successes against eligible paths in the available tree. See the [analysis pipeline](docs/analysis-pipeline.md) for definitions and limits.
 

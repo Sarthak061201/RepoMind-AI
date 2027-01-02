@@ -4,6 +4,10 @@ Direct packages checked against installed package metadata and license files for
 
 | Package and official source | Version | Use | License |
 | --- | --- | --- | --- |
+| [web-tree-sitter](https://github.com/tree-sitter/tree-sitter/tree/v0.27.3/lib/binding_web) | 0.27.3 | Browser runtime and WASM | MIT |
+| [tree-sitter-python](https://github.com/tree-sitter/tree-sitter-python) | 0.25.0 | Python grammar WASM | MIT |
+| [tree-sitter-javascript](https://github.com/tree-sitter/tree-sitter-javascript) | 0.25.0 | JavaScript and JSX grammar WASM | MIT |
+| [tree-sitter-typescript](https://github.com/tree-sitter/tree-sitter-typescript) | 0.23.2 | TypeScript and TSX grammar WASM | MIT |
 | [react](https://github.com/react/react) | 19.3.1 | Components | MIT |
 | [react-dom](https://github.com/react/react) | 19.3.1 | Browser rendering | MIT |
 | [lucide-react](https://github.com/lucide-icons/lucide) | 1.96.0 | Icons | ISC and Feather MIT |
@@ -36,6 +40,8 @@ Direct packages checked against installed package metadata and license files for
 | [pydantic-settings](https://github.com/pydantic/pydantic-settings) | 2.16.4 | Environment loading | MIT |
 | [pytest](https://github.com/pytest-dev/pytest) | 9.2.0 | Test runner | MIT |
 | [httpx](https://github.com/encode/httpx) | 0.29.0 | In-process API requests | BSD-3-Clause |
+
+The three grammar packages supply four individually distributed binaries. Their package licenses were checked separately from the runtime. See [artifact revisions and checksums](docs/tree-sitter.md) and the full upstream MIT texts in [browser notices](frontend/public/THIRD-PARTY.txt).
 
 ## Redistribution
 

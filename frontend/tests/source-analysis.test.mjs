@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { languageFor } from '../src/services/analysis/parsing/languageRegistry.ts'
 import { measure, percentages } from '../src/services/analysis/sourceStatistics.ts'
 import { analysisQueue } from '../src/services/analysis/analysisQueue.ts'
 import { createAnalysisController } from '../src/services/analysis/analysisController.ts'
@@ -21,7 +22,7 @@ const paths = ['README', 'web.ts', 'app.py', 'other.ts']
 const tree = { repositoryId: 7, treeSha: 'a'.repeat(40), partial: false,
   nodes: paths.map(path => ({ path, name: path, size: 3, type: 'file', mode: '100644', sha: 'b'.repeat(40) })) }
 const refs = paths.map((path, i) => ({
-  path, sizeBytes: 3, extension: i ? path.split('.')[1] : null,
+  path, blobSha: 'b'.repeat(40), sizeBytes: 3, extension: i ? path.split('.')[1] : null,
   inferredLanguage: ['Text', 'TypeScript', 'Python', 'TypeScript'][i],
 }))
 
@@ -37,9 +38,12 @@ function fixture(t, entries = refs) {
       },
       terminate() { this.terminated = true },
       reply(changes = {}) {
-        const { jobId, repositoryId, treeSha, path, content } = this.requests.at(-1)
-        this.onmessage({ data: { jobId, repositoryId, treeSha, path,
-          type: 'FILE_COMPLETED', metrics: measure(content), ...changes } })
+        const { jobId, repositoryId, treeSha, blobSha, path, content } = this.requests.at(-1)
+        const language = languageFor(changes.path ?? path)
+        const parsing = language ? { status: 'failed', language, reason: 'grammar' } : { status: 'unsupported' }
+        const payload = changes.type === 'FILE_FAILED' ? {} : { metrics: measure(content), parsing }
+        this.onmessage({ data: { jobId, repositoryId, treeSha, blobSha, path,
+          type: 'FILE_COMPLETED', ...payload, ...changes } })
       },
     }
     workers.push(worker)
@@ -65,7 +69,7 @@ test('one worker and one outstanding file, immutable membership, stale and dupli
   f.run()
   assert.equal(f.workers.length, 1)
   const w = f.workers[0]
-  for (const change of [{ jobId: 9 }, { repositoryId: 8 }, { treeSha: 'other' }]) w.reply(change)
+  for (const change of [{ jobId: 9 }, { repositoryId: 8 }, { blobSha: 'd'.repeat(40) }, { treeSha: 'f'.repeat(40) }]) w.reply(change)
   assert.equal(w.requests.length, 1)
   w.reply()
   w.reply({ path: paths[0] })
@@ -158,6 +162,44 @@ test('silent worker termination times out and releases the job', async t => {
   assert.equal(f.snapshot().progress, 0)
 })
 
+test('timeout preserves completed measurements and a new worker can finish a retry', async t => {
+  const workers = []
+  const f = createAnalysisController(() => {
+    const worker = {
+      postMessage({ jobId, repositoryId, treeSha, blobSha, path, content }) {
+        if (workers.length === 1 && path === 'web.ts') return
+        const parsing = path === 'README' ? { status: 'unsupported' } :
+          { status: 'failed', language: 'TypeScript', reason: 'grammar' }
+        Promise.resolve().then(() => this.onmessage({ data: {
+          type: 'FILE_COMPLETED', jobId, repositoryId, treeSha, path, blobSha, parsing, metrics: measure(content),
+        } }))
+      },
+      terminate() { this.terminated = true },
+    }
+    workers.push(worker)
+    return worker
+  }, 15)
+  t.after(f.clear)
+  const run = () => new Promise(resolve => {
+    const leave = f.subscribe(() => {
+      if (f.snapshot().status === 'statistics') return
+      leave()
+      resolve(f.snapshot())
+    })
+    f.start(tree, { list: () => refs.slice(0, 2), read: () => 'abc' })
+  })
+  const failed = await run()
+  assert.equal(failed.status, 'failed')
+  assert.equal(failed.processedFiles, 1)
+  assert.equal(failed.warnings[0].filePath, 'web.ts')
+  assert.ok(workers[0].terminated)
+  const retried = await run()
+  assert.equal(retried.status, 'completed')
+  assert.equal(retried.processedFiles, 2)
+  assert.equal(retried.syntax.failed, 1)
+  assert.equal(workers.length, 2)
+})
+
 test('worker construction exceptions are sanitized', () => {
   const f = createAnalysisController(() => { throw Error('private payload') })
   f.start(tree, { list: () => refs })
@@ -178,14 +220,14 @@ for (const reason of ['malformed', 'runtime', 'messageerror']) test('worker fail
   assert.ok(w.terminated)
 })
 
-test('real worker entry treats scripts as text and emits only statistics', async t => {
+test('real worker entry treats scripts as text and emits only measurements and syntax metadata', async t => {
   const messages = []
   globalThis.self = { postMessage: data => messages.push(data) }
   t.after(() => { delete globalThis.self })
   await import('../src/workers/analysis.worker.ts')
   const content = 'self.executed = true'
-  globalThis.self.onmessage({ data: { type: 'PROCESS_FILE', jobId: 1, repositoryId: 7, treeSha: 'sha', path: 'file.js', content } })
-  globalThis.self.onmessage({ data: { type: 'invalid', content } })
+  await globalThis.self.onmessage({ data: { type: 'PROCESS_FILE', jobId: 1, repositoryId: 7, treeSha: 'a'.repeat(40), blobSha: 'b'.repeat(40), path: 'file.js', content, last: true } })
+  await globalThis.self.onmessage({ data: { type: 'invalid', content } })
   assert.equal(globalThis.self.executed, undefined)
   assert.ok(validReply(messages[0]))
   assert.deepEqual(messages[1], { type: 'ERROR' })

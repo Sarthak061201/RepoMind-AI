@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Compartment, EditorState } from '@codemirror/state'
-import { EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
+import { Decoration, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
 import { bracketMatching, foldGutter, syntaxHighlighting } from '@codemirror/language'
 import { closeSearchPanel, openSearchPanel, search } from '@codemirror/search'
 import { classHighlighter } from '@lezer/highlight'
@@ -9,6 +9,8 @@ import type { PreferenceControls } from '../../hooks/usePreferences'
 import type { SourceState } from '../../services/github/sourceService'
 import { useRepositoryWorkspace } from '../../workspace/RepositoryWorkspaceProvider'
 import { editorLanguage, loadLanguage } from './languages'
+import { SyntaxStructure } from '../analysis/SyntaxStructure'
+import type { SourceRange } from '../../types/parsing'
 import { findPanel } from './findPanel'
 
 interface Props {
@@ -19,12 +21,14 @@ interface Props {
 }
 
 const wrap = new Compartment()
+const highlight = new Compartment()
 const grammar = new Compartment()
 
 export default function CodeViewer({ source, preferences, expanded, expand }: Props) {
   const { actions } = useRepositoryWorkspace()
   const { file, node, cached } = source
   const { fontSize, wordWrap } = preferences.editor
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
   const [cursor, setCursor] = useState({ line: 1, column: 1 })
@@ -49,7 +53,7 @@ export default function CodeViewer({ source, preferences, expanded, expand }: Pr
           EditorState.readOnly.of(true), EditorView.editable.of(false),
           EditorView.contentAttributes.of({ tabindex: '0', 'aria-label': 'Read-only source', 'aria-readonly': 'true' }),
           lineNumbers(), highlightActiveLine(), highlightActiveLineGutter(), foldGutter(), bracketMatching(),
-          syntaxHighlighting(classHighlighter), grammar.of([]), wrap.of([]),
+          syntaxHighlighting(classHighlighter), grammar.of([]), wrap.of([]), highlight.of([]),
           search({ top: true, literal: true, createPanel: findPanel }),
           keymap.of([{ key: 'Mod-f', run: openSearchPanel }, { key: 'Escape', run: closeSearchPanel }]),
           EditorView.updateListener.of(update => { if (update.selectionSet) track(update.state) }),
@@ -70,6 +74,7 @@ export default function CodeViewer({ source, preferences, expanded, expand }: Pr
     return () => {
       const { anchor, head } = view.state.selection.main
       actions.remember(node, { anchor, head, top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft })
+      clearTimeout(timer.current)
       editor.current = null
       view.destroy()
     }
@@ -89,6 +94,28 @@ export default function CodeViewer({ source, preferences, expanded, expand }: Pr
       await navigator.clipboard.writeText(selected ? view.state.sliceDoc(from, to) : file.content)
       setMessage(selected ? 'Selection copied' : 'File copied')
     } catch { setMessage('Clipboard unavailable') }
+  }
+
+  function reveal(range: SourceRange) {
+    const view = editor.current
+    if (!view) return
+    const { doc } = view.state
+    const { from, to, startLine, startColumn, endLine, endColumn } = range
+    if (to > doc.length || doc.lineAt(from).number !== startLine + 1 ||
+        doc.lineAt(to).number !== endLine + 1 || doc.lineAt(from).from + startColumn !== from ||
+        doc.lineAt(to).from + endColumn !== to) return
+    const mark = from === to ? Decoration.line({ class: 'syntax-hit' }).range(doc.lineAt(from).from)
+      : Decoration.mark({ class: 'syntax-hit' }).range(from, to)
+    view.dispatch({
+      selection: { anchor: from },
+      effects: [highlight.reconfigure(EditorView.decorations.of(Decoration.set(mark))),
+        EditorView.scrollIntoView(from, { y: 'center' })],
+    })
+    view.focus()
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => {
+      if (editor.current === view) view.dispatch({ effects: highlight.reconfigure([]) })
+    }, 2400)
   }
 
   function go(value: string) {
@@ -137,6 +164,7 @@ export default function CodeViewer({ source, preferences, expanded, expand }: Pr
     </form>}
     {message && <button className="editor-notice" onClick={() => setMessage('')} role="status">{message}</button>}
     <div className="code-host" ref={host} style={{ fontSize }} />
+    <SyntaxStructure file={file} reveal={reveal} />
     <footer className="code-status">
       <span><LockKeyhole size={12} />Read-only</span>
       <span>{file.inferredLanguage ?? 'Text'}{!highlighted && ' · Plain text'}</span>

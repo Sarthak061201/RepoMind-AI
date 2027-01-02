@@ -24,6 +24,7 @@ function countLines(text: string) {
 
 export const cacheFileLimit = 30
 export interface CachedReference {
+  blobSha: string
   key: string
   path: string
   fetchedAt: string
@@ -159,14 +160,14 @@ export function createSourceService(repo: GitHubRepositoryDetails, tree: Reposit
 
   function list(): CachedReference[] {
     refreshCache()
-    return Array.from(cache, ([key, { path, fetchedAt, sizeBytes, extension, inferredLanguage }]) =>
-      ({ key, path, fetchedAt, sizeBytes, extension, inferredLanguage }))
+    return Array.from(cache, ([key, { blobSha, path, fetchedAt, sizeBytes, extension, inferredLanguage }]) =>
+      ({ key, blobSha, path, fetchedAt, sizeBytes, extension, inferredLanguage }))
   }
 
   function read(ref: CachedReference) {
     refreshCache()
     const file = cache.get(ref.key)
-    if (file && file.path === ref.path && file.fetchedAt === ref.fetchedAt) return file.content
+    if (file && file.blobSha === ref.blobSha && file.path === ref.path && file.fetchedAt === ref.fetchedAt) return file.content
   }
 
   return { select, close, cancel, dispose, list, read }

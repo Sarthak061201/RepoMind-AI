@@ -1,3 +1,4 @@
+import type { FileParsingResult, ParsingSummary } from './parsing'
 import type { DependencyGraph } from './graph'
 import type { RepositoryFile, RepositoryMetadata } from './repository'
 
@@ -39,6 +40,8 @@ export interface Measurements {
 }
 
 export interface FileStatistics extends Measurements {
+  blobSha: string
+  parsing: FileParsingResult
   path: string
   extension: string | null
   inferredLanguage: string | null
@@ -50,6 +53,7 @@ export interface SourceRun extends JobIdentity {
   completedAt?: number
   durationMs: number
   currentPath?: string
+  syntax: ParsingSummary
   eligibleTreeFiles: number
   queuedFiles: number
   processedFiles: number

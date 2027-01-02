@@ -100,6 +100,9 @@
 .explorer .source-preview { width: 100%; border: none; overflow-y: auto; overflow-wrap: anywhere; }
 .no-file { margin: auto; padding: 20px; text-align: center; }
 .no-file svg { margin: 0 auto 16px; color: var(--color-mint); }
+.syntax-pane { background: var(--color-panel); border-top: 1px solid var(--color-line); flex: none; }
+.syntax-scroll { max-height: min(32dvh, 340px); overflow: auto; border-top: 1px solid var(--color-line); }
+.code-host .syntax-hit { background: light-dark(#a2f1dd, #185e57); }
 .code-host { flex: 1; min-height: 0; overflow: hidden; }
 .code-host .cm-editor { height: 100%; background: var(--color-base); color: var(--color-ink); }
 .code-host .cm-editor.cm-focused { outline: none; }

@@ -32,6 +32,10 @@ State and view extensions disable editing. Local dynamic imports select Lezer gr
 
 A single [analysis controller](../frontend/src/services/analysis/analysisController.ts) in the shared workspace schedules cached files on a lazy dedicated module worker. Its separate subscription keeps file progress updates local to analysis controls. Dashboard and Explorer share cancellation, results and coverage. See the [pipeline diagram and lifecycle](analysis-pipeline.md).
 
+## Syntax processing
+
+The [Tree-sitter integration](tree-sitter.md) adds a lazy WebAssembly runtime and four fixed grammar assets inside the analysis worker. The controller validates bounded syntax results before publication. The read-only viewer checks file and snapshot identity before converting ranges to temporary CodeMirror decorations. Display highlighting remains independent.
+
 ## Planned processing
 
 FastAPI independently serves project and health JSON. The diagram shows the proposed processing paths. The full graph analyzers and AI layer remain planned.

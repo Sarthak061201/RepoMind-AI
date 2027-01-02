@@ -8,7 +8,7 @@
 - Phase 3 on-demand Git blob retrieval, eligibility filtering, bounded source caching and plain-text preview are complete. Four selected RepoMind-AI files were verified in a local production build.
 - The dedicated read-only File Explorer, shared workspace, syntax highlighting, tabs and in-file navigation are implemented.
 - Phase 3 remains IN PROGRESS. Public metadata, tree retrieval, filtering, bounded on-demand file loading, rate limits, cancellation and error handling are implemented. The workspace reports request states. It does not measure aggregate ingestion progress or establish complete source coverage. Full ingestion remains open even when all cached files finish processing.
-- Phase 4 IN PROGRESS. [Browser source statistics](analysis-pipeline.md) include bounded worker processing, cancellation and known eligible file coverage. Tree-sitter parsing, symbol extraction, imports and dependency graphs remain pending.
+- Phase 4 IN PROGRESS. [Browser source statistics](analysis-pipeline.md) include bounded worker processing, cancellation and known eligible file coverage. Initial [Tree-sitter WASM integration](tree-sitter.md) is complete for Python, JavaScript, TypeScript and TSX in local production preview. Bounded previews, syntax diagnostics, separate coverage and editor navigation are verified. Symbol extraction, imports and dependency graphs remain pending.
 
 | Phase | Status | Scope |
 | --- | --- | --- |

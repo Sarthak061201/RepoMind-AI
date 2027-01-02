@@ -6,6 +6,7 @@ import { summarizeEligibility } from '../../utils/fileEligibility'
 import { formatSize } from '../../utils/repositoryFormat'
 import { useRepositoryWorkspace } from '../../workspace/RepositoryWorkspaceProvider'
 import { TreeAction } from '../repository/RepositoryTree'
+import { SyntaxSummary } from './SyntaxSummary'
 import { AnalysisProgress } from './AnalysisProgress'
 import { progressView } from './progress'
 
@@ -99,7 +100,7 @@ export function SourceAnalysis({ compact = false }: { compact?: boolean }) {
           <span>{run.skippedFiles} skipped</span><span>{run.failedFiles} failed</span>
           {active ? <Elapsed start={run.startedAt} /> : <span>{run.durationMs.toFixed(1)} ms duration</span>}
         </div>
-        {!active && <Summary run={run} />}
+        {!active && <><Summary run={run} /><SyntaxSummary run={run} /></>}
         {run.warnings.map((warning, i) => <p className="break-all" key={i}>
           <strong>{warning.filePath}</strong> {warning.message}
         </p>)}

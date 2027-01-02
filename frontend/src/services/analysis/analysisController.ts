@@ -3,6 +3,7 @@ import type { RepositoryTree } from '../../types/repositoryTree'
 import type { createSourceService } from '../github/sourceService'
 import { validReply, type Request } from '../../workers/workerProtocol.ts'
 import { summarizeEligibility } from '../../utils/fileEligibility.ts'
+import { parsingSummary, supportedCount } from './parsing/languageRegistry.ts'
 import { analysisQueue } from './analysisQueue.ts'
 import { percentages, summarize } from './sourceStatistics.ts'
 
@@ -31,6 +32,8 @@ export function createAnalysisController(factory = createWorker, timeout = 30_00
     const startedAt = Date.now()
     const startTime = performance.now()
     const queuedFiles = queue.length
+    const loaded = queue.map(ref => ref.path)
+    const supported = supportedCount(tree)
     const eligibleTreeFiles = summarizeEligibility(tree).eligible
     const files: FileStatistics[] = []
     const warnings: AnalysisWarning[] = []
@@ -45,6 +48,7 @@ export function createAnalysisController(factory = createWorker, timeout = 30_00
         ...identity, status, startedAt, completedAt: stopped ? Date.now() : undefined,
         durationMs: performance.now() - startTime, currentPath: current?.path,
         eligibleTreeFiles, queuedFiles, processedFiles: files.length, skippedFiles, failedFiles,
+        syntax: parsingSummary(supported, loaded, files),
         partial: tree.partial || files.length < eligibleTreeFiles,
         files: files.slice(), warnings: warnings.slice(), ...summarize(files),
         ...percentages(files.length, skippedFiles, failedFiles, queuedFiles, eligibleTreeFiles),
@@ -85,7 +89,8 @@ export function createAnalysisController(factory = createWorker, timeout = 30_00
         }
         try {
           timer = setTimeout(fail, timeout)
-          worker.postMessage({ ...identity, type: 'PROCESS_FILE', path: current.path, content } satisfies Request)
+          worker.postMessage({ ...identity, type: 'PROCESS_FILE', path: current.path,
+            blobSha: current.blobSha, content, last: queue.length === 0 } satisfies Request)
         } catch {
           fail()
           return
@@ -105,12 +110,12 @@ export function createAnalysisController(factory = createWorker, timeout = 30_00
         if (stopped || !current) return
         if (!validReply(data)) return fail()
         if (data.jobId !== identity.jobId || data.repositoryId !== identity.repositoryId ||
-            data.treeSha !== identity.treeSha || data.path !== current.path) return
+            data.treeSha !== identity.treeSha || data.path !== current.path || data.blobSha !== current.blobSha) return
         const { path, extension, inferredLanguage, sizeBytes } = current
         if (data.type === 'FILE_FAILED' || data.metrics.sizeBytes !== sizeBytes) {
           failedFiles++
           warnings.push({ code: 'file', filePath: path, severity: 'warning', message: 'Could not calculate file statistics.' })
-        } else files.push({ path, extension, inferredLanguage, ...data.metrics })
+        } else files.push({ path, extension, inferredLanguage, blobSha: current.blobSha, parsing: data.parsing, ...data.metrics })
         next()
       }
       next()
