@@ -12,6 +12,7 @@ interface Props {
   details: GitHubRepositoryDetails
   limits: Limits | null
   metadataCached: boolean
+  onSourceQuota: (limits: Limits | null) => void
   treeState: TreeState
   onLoadTree: (refresh: boolean) => void
   onCancelTree: () => void
@@ -21,7 +22,7 @@ interface Props {
 
 const icons = [Star, GitFork, Eye, CircleDot]
 
-export function RepositoryOverview({ details: repo, limits, metadataCached, treeState, onLoadTree, onCancelTree, onRefresh, onClear }: Props) {
+export function RepositoryOverview({ details: repo, limits, metadataCached, onSourceQuota, treeState, onLoadTree, onCancelTree, onRefresh, onClear }: Props) {
   const [expanded, setExpanded] = useState(false)
   const details = [
     ['Primary language', repo.primaryLanguage],
@@ -77,6 +78,6 @@ export function RepositoryOverview({ details: repo, limits, metadataCached, tree
           {limits.remaining === 0 && limits.resetAt && ' · Resets ' + new Date(limits.resetAt).toLocaleString()}
         </span> : null}
     </footer>
-    <RepositoryTree state={treeState} onLoad={onLoadTree} onCancel={onCancelTree} />
+    <RepositoryTree repo={repo} onSourceQuota={onSourceQuota} state={treeState} onLoad={onLoadTree} onCancel={onCancelTree} />
   </section>
 }

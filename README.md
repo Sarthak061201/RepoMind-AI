@@ -6,14 +6,14 @@ RepoMind AI is a local-first repository intelligence project. When imports span 
 
 ## Status · 0.1.0 · Under development
 
-The [public preview](https://repomind-ai.pages.dev/) is deployed on Cloudflare Pages from main. Phase 2 is complete. Phase 3 is in progress. This checkout adds a searchable file tree to the GitHub repository overview. Changes reach the site through the existing deployment pipeline once merged.
+The [public preview](https://repomind-ai.pages.dev/) is deployed on Cloudflare Pages from main. Phase 2 is complete. Phase 3 is in progress. This checkout adds on-demand, read-only source previews to the searchable GitHub file tree. Changes reach the site through the existing deployment pipeline once merged.
 
-Select **Open Workspace** to get started. Browser mode requires no installation, login, token or FastAPI server. Source retrieval and code analysis are still planned.
+Select **Open Workspace** to get started. Browser mode requires no installation, login, token or FastAPI server. Source preview is available. Parsing and code analysis are still planned.
 
 | Route | Available today |
 | --- | --- |
 | / | Landing page and project links |
-| /dashboard | GitHub URL validation, public metadata, activity, file tree, tool links and privacy information |
+| /dashboard | GitHub URL validation, public metadata, activity, file tree, source preview, tool links and privacy information |
 | /explorer, /graph, /impact, /security, /assistant | Planned feature descriptions and return navigation |
 | /settings | Dark, light or system appearance, desktop sidebar width, configuration and preference reset |
 | /help | FAQ and documentation links |
@@ -30,9 +30,17 @@ Up to 20 successful results stay in dashboard memory for reuse for five minutes.
 
 ### Explore the file tree
 
-Select **Load File Tree** after loading a public repository. The dashboard uses one [Git Trees request](https://docs.github.com/en/rest/git/trees#get-a-tree) for the default branch on a cache miss. Expand folders or search by name, extension or path without further requests. Press Escape to restore your previous expansion. Symlinks and submodules stay closed. File types are inferred from names. No source contents are retrieved.
+Select **Load File Tree** after loading a public repository. The dashboard uses one [Git Trees request](https://docs.github.com/en/rest/git/trees#get-a-tree) for the default branch on a cache miss. Expand folders or search by name, extension or path without further requests. Press Escape to restore your previous expansion. Symlinks and submodules stay closed. File types are inferred from names. Browsing and searching do not request contents.
 
 **Refresh tree** bypasses the two-minute memory cache. Both requests share GitHub rate limits. A failed refresh keeps the previous preview visible. Partial statistics describe only retained paths. GitHub truncation, invalid entries and [browser limits](docs/execution-modes.md) are reported separately.
+
+### Preview an individual file
+
+Select an eligible file to request its exact Git blob from GitHub. On small screens, use **Back to files** to return to the tree. **Copy contents** writes the full file to the system clipboard. Respect the repository license before copying or sharing.
+
+The dashboard estimates eligibility from names, paths, modes and known sizes. It skips common secret files, dependencies, build outputs, binary formats, unknown sizes and unsupported types. Filename rules cannot identify every embedded credential. Only UTF-8 text is shown. Git LFS pointers are excluded. No source is executed, parsed or analyzed.
+
+One uncached selection uses one GitHub API request. Cached files can reopen for five minutes. The dashboard holds up to 30 files and 10 MiB of source bytes in memory, subject to [configured limits](docs/execution-modes.md). Clearing or replacing the repository, refreshing the tree successfully or leaving the dashboard discards the source cache.
 
 The [progress component](frontend/src/features/analysis/AnalysisProgress.tsx) is ready for future analyzer events. A valid URL starts no analysis. Planned work includes authorized GitHub and ZIP imports, file browsing, symbol extraction, dependency visualization, complexity metrics, repository statistics, what-if analysis and review of existing Dependabot alerts. Optional local AI assistance will come after the analysis data is ready.
 

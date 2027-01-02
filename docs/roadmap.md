@@ -5,7 +5,8 @@
 - Phase 2 is complete. The [public preview](https://repomind-ai.pages.dev/) is deployed on Cloudflare Pages.
 - Phase 3 public metadata retrieval is complete and verified in a local production build against GitHub. The dashboard supports refresh, cancellation, temporary caching, rate limits and error recovery.
 - Phase 3 directory tree retrieval and preview are complete. The local production build was verified against the public RepoMind-AI tree. Search, expansion, structural statistics and partial previews are available.
-- Source content retrieval, filtering, ingestion progress and all source analysis remain pending.
+- Phase 3 on-demand Git blob retrieval, eligibility filtering, bounded source caching and plain-text preview are complete. Four selected RepoMind-AI files were verified in a local production build.
+- Phase 3 remains in progress pending review of remaining ingestion requirements. Parsing, code analysis and the full explorer remain future work.
 
 | Phase | Status | Scope |
 | --- | --- | --- |

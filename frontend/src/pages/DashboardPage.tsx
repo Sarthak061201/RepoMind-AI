@@ -32,7 +32,7 @@ export default function DashboardPage() {
         <aside className="privacy">
           <LockKeyhole size={17} className="text-mint" />
           <div><h3>Browser privacy</h3>
-            <p>Metadata stays in memory while this dashboard is open. No source files are downloaded.</p>
+            <p>Only selected eligible files are requested from GitHub. Source previews stay in memory.</p>
           </div>
         </aside>
       </section>

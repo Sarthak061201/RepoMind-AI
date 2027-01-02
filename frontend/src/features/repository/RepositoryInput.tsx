@@ -99,6 +99,7 @@ export function RepositoryInput() {
     {(loading || state.status === 'error') &&
       <RepositoryPreview identity={state.identity} onClear={() => fill('')} />}
     {state.status === 'success' && <RepositoryOverview details={state.details}
+      onSourceQuota={limits => setTree(previous => ({ ...previous, limits }))}
       treeState={tree} onLoadTree={refresh => void trees.load(state.details, refresh)} onCancelTree={trees.cancel}
       limits={tree.limits === undefined ? state.limits : tree.limits} metadataCached={!state.limits}
       onRefresh={() => service.load(value, true)} onClear={() => fill('')} />}

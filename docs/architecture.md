@@ -10,7 +10,15 @@ After metadata succeeds, [repositoryTreeService](../frontend/src/services/github
 
 The [builder](../frontend/src/utils/buildFileTree.ts) indexes paths in a Map. It checks ancestors before insertion, synthesizes missing folders and fills their fields when explicit entries arrive. Folders sort first. Iterative preorder traversal creates a flat display order. Local literal search scans it backwards to include ancestors. Clearing search restores the expansion set. The dashboard renders one page of visible rows.
 
-Tree cache keys include repository ID, full name and case-sensitive branch. Results can be reused for two minutes, with FIFO eviction above three trees or 6,000 nodes combined. Refresh bypasses the cache. Editing or leaving cancels work. Clear drops both caches. The metadata and tree lifecycles are independent of analyzer progress.
+Tree cache keys include repository ID, full name and case-sensitive branch. Results can be reused for two minutes, with FIFO eviction above three trees or 6,000 nodes combined. Refresh bypasses the cache. Editing or leaving cancels work. Clear drops all dashboard caches. The metadata and tree lifecycles are independent of analyzer progress.
+
+## On-demand source preview
+
+The tree preview owns a [source service](../frontend/src/services/github/sourceService.ts) per snapshot. Selection checks the current public repository and node membership before consulting the cache. The [eligibility utility](../frontend/src/utils/fileEligibility.ts) also drives the local summary. No source requests occur on tree load, folder expansion or search.
+
+A cache miss uses GET /repos/{owner}/{repo}/git/blobs/{blobSha} with GitHub's [raw response media type](https://docs.github.com/en/rest/git/blobs#get-a-blob). The same client enforces quota deadlines for metadata, tree and blob requests. The reader checks declared and streamed sizes and decodes strict UTF-8. Only validated text is cached. The preview renders bounded chunks in a preformatted text element.
+
+Selecting a different file or closing the preview cancels pending work. Disposing the tree also clears cached source and expiry timers. A successful tree refresh mounts a fresh preview. Failures leave metadata and the tree available for independent retry. There is no background prefetch, parsing or analysis.
 
 ## Planned processing
 
