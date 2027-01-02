@@ -50,10 +50,12 @@ export function SourcePreview({ state, onClose, onCancel, onRetry }: Props) {
         <p role={state.status === 'error' ? 'alert' : 'status'}>
           {state.status === 'blocked' && state.message}
           {state.status === 'loading' && 'Loading source from GitHub...'}
+          {state.status === 'expired' && 'This file is no longer in memory. Reload it from GitHub to continue.'}
           {state.status === 'cancelled' && 'Source request cancelled.'}
           {state.status === 'error' && state.error.message}
           {retryAt && ' Retry after ' + new Date(retryAt).toLocaleString()}
         </p>
+        {state.status === 'expired' && <button className="button mt-3" onClick={onRetry}>Reload file</button>}
         {state.status === 'loading' && <button className="button mt-3" onClick={onCancel}>Cancel request</button>}
         {(state.status === 'error' || state.status === 'cancelled') &&
           <button className="button mt-3" disabled={!!retryAt && ready !== retryAt} onClick={onRetry}>Retry file</button>}

@@ -17,7 +17,7 @@ export default function DashboardPage() {
             return <Link key={tool.path} href={tool.path}>
               <span className="tool-icon"><Icon size={20} /></span>
               <div><h3>{tool.title}</h3><p>{tool.description}</p></div>
-              <span className="badge">Planned</span><ChevronRight size={16} />
+              {tool.path === '/explorer' ? <span className="ml-auto text-mint">Open</span> : <span className="badge">Planned</span>}<ChevronRight size={16} />
             </Link>
           })}
         </div>

@@ -6,7 +6,7 @@ RepoMind AI is a local-first repository intelligence project. When imports span 
 
 ## Status · 0.1.0 · Under development
 
-The [public preview](https://repomind-ai.pages.dev/) is deployed on Cloudflare Pages from main. Phase 2 is complete. Phase 3 is in progress. This checkout adds on-demand, read-only source previews to the searchable GitHub file tree. Changes reach the site through the existing deployment pipeline once merged.
+The [public preview](https://repomind-ai.pages.dev/) is deployed on Cloudflare Pages from main. Phase 2 is complete. Phase 3 is in progress. This checkout adds a dedicated, read-only File Explorer with multiple tabs and syntax highlighting. Changes reach the site through the existing deployment pipeline once merged.
 
 Select **Open Workspace** to get started. Browser mode requires no installation, login, token or FastAPI server. Source preview is available. Parsing and code analysis are still planned.
 
@@ -14,11 +14,12 @@ Select **Open Workspace** to get started. Browser mode requires no installation,
 | --- | --- |
 | / | Landing page and project links |
 | /dashboard | GitHub URL validation, public metadata, activity, file tree, source preview, tool links and privacy information |
-| /explorer, /graph, /impact, /security, /assistant | Planned feature descriptions and return navigation |
+| /explorer | Shared repository tree, up to ten file tabs and a read-only CodeMirror viewer |
+| /graph, /impact, /security, /assistant | Planned feature descriptions and return navigation |
 | /settings | Dark, light or system appearance, desktop sidebar width, configuration and preference reset |
 | /help | FAQ and documentation links |
 
-The desktop sidebar collapses to icons. Below 1024 CSS pixels, use the menu button and Escape to open and close navigation. The theme button switches between dark and light. Choose System in Settings to follow device changes. Only theme and sidebar choices persist in local storage. With storage blocked, changes last for the current page session.
+The desktop sidebar collapses to icons. Below 1024 CSS pixels, use the menu button and Escape to open and close navigation. The theme button switches between dark and light. Choose System in Settings to follow device changes. Only theme, sidebar, editor font size, line wrapping and tree width persist in local storage. With storage blocked, changes last for the current page session.
 
 ### Load a public repository
 
@@ -26,7 +27,7 @@ On the dashboard, paste a public repository homepage or choose the example to fi
 
 Typing, choosing the example and validation stay local. Submitting a valid URL sends its owner and name to the GitHub REST API. The dashboard shows public details, topics, stars, forks, subscribers and open issues including pull requests. **Copy URL** copies the canonical address and **View on GitHub** opens it.
 
-Up to 20 successful results stay in dashboard memory for reuse for five minutes. **Refresh metadata** requests new data. Clearing the form or leaving the dashboard discards the cache. Cancel stops an active request. Check the address and public access if unavailable. Retry connection failures manually and wait until the displayed time if GitHub limits requests.
+Up to 20 successful results stay in dashboard memory for reuse for five minutes. **Refresh metadata** requests new data. The workspace survives route changes. Clear the repository or reload the page to discard it. Cancel stops an active request. Check the address and public access if unavailable. Retry connection failures manually and wait until the displayed time if GitHub limits requests.
 
 ### Explore the file tree
 
@@ -38,9 +39,24 @@ Select **Load File Tree** after loading a public repository. The dashboard uses 
 
 Select an eligible file to request its exact Git blob from GitHub. On small screens, use **Back to files** to return to the tree. **Copy contents** writes the full file to the system clipboard. Respect the repository license before copying or sharing.
 
-The dashboard estimates eligibility from names, paths, modes and known sizes. It skips common secret files, dependencies, build outputs, binary formats, unknown sizes and unsupported types. Filename rules cannot identify every embedded credential. Only UTF-8 text is shown. Git LFS pointers are excluded. No source is executed, parsed or analyzed.
+The dashboard estimates eligibility from names, paths, modes and known sizes. It skips common secret files, dependencies, build outputs, binary formats, unknown sizes and unsupported types. Filename rules cannot identify every embedded credential. Only UTF-8 text is shown. Git LFS pointers are excluded. Source is never executed. Syntax coloring is for display only.
 
-One uncached selection uses one GitHub API request. Cached files can reopen for five minutes. The dashboard holds up to 30 files and 10 MiB of source bytes in memory, subject to [configured limits](docs/execution-modes.md). Clearing or replacing the repository, refreshing the tree successfully or leaving the dashboard discards the source cache.
+One uncached selection uses one GitHub API request. Cached files can reopen for five minutes. The dashboard holds up to 30 files and 10 MiB of source bytes in memory, subject to [configured limits](docs/execution-modes.md). Clearing or replacing the repository, changing snapshots or reloading the page discards cached source.
+
+### File Explorer
+
+Select **Open File Explorer** on the dashboard or visit **File Explorer** in the sidebar. If only metadata is loaded, select **Load File Tree**. Dashboard and Explorer share the active file, search and expanded folders. Internal navigation preserves these in memory without GitHub requests. Open up to ten tabs. An expired tab offers an explicit reload. The tab menu closes other tabs or all tabs.
+
+Use the toolbar to copy a selection or the full file, wrap lines, adjust font size, go to a line or expand the viewer. Breadcrumb folders reveal their tree entries. Drag the divider to resize or double-click to reset. On mobile use **Back to files**.
+
+| Focus | Keyboard controls |
+| --- | --- |
+| File tree | Up and Down move between rows. Left and Right collapse, expand or move between levels. Home and End jump to the first and last visible rows. Enter activates a row. |
+| File search | Escape clears filtering. |
+| Viewer | Ctrl+F or Command+F opens literal search. Enter and Shift+Enter step through matches. Escape closes search. |
+| Divider | Left and Right resize by 10 px. Home and End choose the bounds. Enter resets. |
+
+CodeMirror 6 highlights JavaScript, JSX, TypeScript, TSX, Python, JSON, HTML, CSS, Markdown, Java, C and C++. Other eligible files use plain text, as do large files and files with unusually long lines. Highlighting does not verify the language or analyze dependencies.
 
 The [progress component](frontend/src/features/analysis/AnalysisProgress.tsx) is ready for future analyzer events. A valid URL starts no analysis. Planned work includes authorized GitHub and ZIP imports, file browsing, symbol extraction, dependency visualization, complexity metrics, repository statistics, what-if analysis and review of existing Dependabot alerts. Optional local AI assistance will come after the analysis data is ready.
 

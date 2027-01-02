@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { ArrowUpRight, CircleDot, Eye, GitFork, RefreshCw, Star, X } from 'lucide-react'
-import { External } from '../../components/Navigation'
+import { External, Link } from '../../components/Navigation'
 import type { Limits } from '../../services/github/githubClient'
 import type { GitHubRepositoryDetails } from '../../types/repository'
 import { calendar, compact, formatSize, statistics } from '../../utils/repositoryFormat'
-import type { TreeState } from '../../services/github/repositoryTreeService'
 import { RepositoryTree } from './RepositoryTree'
 import { CopyUrl } from './RepositoryPreview'
 
@@ -12,17 +11,13 @@ interface Props {
   details: GitHubRepositoryDetails
   limits: Limits | null
   metadataCached: boolean
-  onSourceQuota: (limits: Limits | null) => void
-  treeState: TreeState
-  onLoadTree: (refresh: boolean) => void
-  onCancelTree: () => void
   onRefresh: () => void
   onClear: () => void
 }
 
 const icons = [Star, GitFork, Eye, CircleDot]
 
-export function RepositoryOverview({ details: repo, limits, metadataCached, onSourceQuota, treeState, onLoadTree, onCancelTree, onRefresh, onClear }: Props) {
+export function RepositoryOverview({ details: repo, limits, metadataCached, onRefresh, onClear }: Props) {
   const [expanded, setExpanded] = useState(false)
   const details = [
     ['Primary language', repo.primaryLanguage],
@@ -66,6 +61,7 @@ export function RepositoryOverview({ details: repo, limits, metadataCached, onSo
       {details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || 'Unavailable'}</dd></div>)}
     </dl>
     <div className="mt-5 flex flex-wrap gap-2">
+      <Link href="/explorer" className="button primary">Open File Explorer <ArrowUpRight size={15} /></Link>
       <External href={repo.url} className="button">View on GitHub <ArrowUpRight size={16} /></External>
       <CopyUrl url={repo.url} />
       <button className="button" onClick={onRefresh}><RefreshCw size={15} />Refresh metadata</button>
@@ -78,6 +74,6 @@ export function RepositoryOverview({ details: repo, limits, metadataCached, onSo
           {limits.remaining === 0 && limits.resetAt && ' · Resets ' + new Date(limits.resetAt).toLocaleString()}
         </span> : null}
     </footer>
-    <RepositoryTree repo={repo} onSourceQuota={onSourceQuota} state={treeState} onLoad={onLoadTree} onCancel={onCancelTree} />
+    <RepositoryTree />
   </section>
 }

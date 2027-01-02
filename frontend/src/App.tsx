@@ -1,4 +1,4 @@
-import { useLayoutEffect, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useLayoutEffect, useSyncExternalStore } from 'react'
 import { ArrowLeft, FileQuestion } from 'lucide-react'
 import { appConfig } from './config/app.config'
 import { findRoute } from './config/navigation'
@@ -9,6 +9,8 @@ import LandingPage from './pages/LandingPage'
 import DashboardPage from './pages/DashboardPage'
 import SettingsPage from './pages/SettingsPage'
 import HelpPage from './pages/HelpPage'
+
+const ExplorerPage = lazy(() => import('./pages/ExplorerPage'))
 
 function subscribe(onChange: () => void) {
   window.addEventListener('popstate', onChange)
@@ -37,6 +39,9 @@ export default function App() {
   function page() {
     switch (route?.path) {
       case '/dashboard': return <DashboardPage />
+      case '/explorer': return <Suspense fallback={<p role="status">Opening explorer...</p>}>
+        <ExplorerPage preferences={preferences} />
+      </Suspense>
       case '/settings': return <SettingsPage preferences={preferences} />
       case '/help': return <HelpPage />
       default: return <section className="feature panel">

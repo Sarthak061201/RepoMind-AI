@@ -32,9 +32,40 @@ export function savePreferences(changes: Partial<Preferences>) {
   }
 }
 
+export const editorDefaults = { fontSize: 14, wordWrap: false, treeWidth: 280 }
+export type EditorSettings = typeof editorDefaults
+const editorKeys = { fontSize: 'repomind.editor.fontSize', wordWrap: 'repomind.editor.wordWrap', treeWidth: 'repomind.editor.treeWidth' }
+
+function bounded(value: string | null, min: number, max: number, fallback: number) {
+  return value && /^\d+$/.test(value) && +value >= min && +value <= max ? +value : fallback
+}
+
+export function readEditorSettings(): EditorSettings {
+  try {
+    return {
+      fontSize: bounded(localStorage.getItem(editorKeys.fontSize), 11, 24, editorDefaults.fontSize),
+      wordWrap: localStorage.getItem(editorKeys.wordWrap) === 'true',
+      treeWidth: bounded(localStorage.getItem(editorKeys.treeWidth), 200, 480, editorDefaults.treeWidth),
+    }
+  } catch {
+    return editorDefaults
+  }
+}
+
+export function saveEditorSettings(settings: EditorSettings) {
+  try {
+    for (const key of Object.keys(editorKeys) as (keyof EditorSettings)[]) {
+      localStorage.setItem(editorKeys[key], String(settings[key]))
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+
 export function resetPreferences() {
   try {
-    for (const key of Object.values(keys)) localStorage.removeItem(key)
+    for (const key of Object.values({ ...keys, ...editorKeys })) localStorage.removeItem(key)
     return true
   } catch {
     return false

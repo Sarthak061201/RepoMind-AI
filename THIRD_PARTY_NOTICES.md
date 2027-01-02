@@ -7,6 +7,19 @@ Direct packages checked against installed package metadata and license files for
 | [react](https://github.com/react/react) | 19.3.1 | Components | MIT |
 | [react-dom](https://github.com/react/react) | 19.3.1 | Browser rendering | MIT |
 | [lucide-react](https://github.com/lucide-icons/lucide) | 1.96.0 | Icons | ISC and Feather MIT |
+| [@codemirror/lang-cpp](https://www.npmjs.com/package/@codemirror/lang-cpp) | 6.0.3 | cpp highlighting | MIT |
+| [@codemirror/lang-css](https://www.npmjs.com/package/@codemirror/lang-css) | 6.3.1 | css highlighting | MIT |
+| [@codemirror/lang-html](https://www.npmjs.com/package/@codemirror/lang-html) | 6.4.12 | html highlighting | MIT |
+| [@codemirror/lang-java](https://www.npmjs.com/package/@codemirror/lang-java) | 6.0.3 | java highlighting | MIT |
+| [@codemirror/lang-javascript](https://www.npmjs.com/package/@codemirror/lang-javascript) | 6.2.5 | javascript highlighting | MIT |
+| [@codemirror/lang-json](https://www.npmjs.com/package/@codemirror/lang-json) | 6.0.2 | json highlighting | MIT |
+| [@codemirror/lang-markdown](https://www.npmjs.com/package/@codemirror/lang-markdown) | 6.5.3 | markdown highlighting | MIT |
+| [@codemirror/lang-python](https://www.npmjs.com/package/@codemirror/lang-python) | 6.2.1 | python highlighting | MIT |
+| [@codemirror/language](https://www.npmjs.com/package/@codemirror/language) | 6.13.1 | Highlighting, folding and brackets | MIT |
+| [@codemirror/search](https://www.npmjs.com/package/@codemirror/search) | 6.7.3 | Literal in-file search | MIT |
+| [@codemirror/state](https://www.npmjs.com/package/@codemirror/state) | 6.7.6 | Document state and extensions | MIT |
+| [@codemirror/view](https://www.npmjs.com/package/@codemirror/view) | 6.44.5 | Read-only editor and gutters | MIT |
+| [@lezer/highlight](https://www.npmjs.com/package/@lezer/highlight) | 1.2.5 | Token styling classes | MIT |
 | [vite](https://github.com/vitejs/vite) | 8.4.6 | Dev server and bundler | MIT |
 | [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react) | 6.4.0 | JSX and refresh | MIT |
 | [typescript](https://github.com/microsoft/TypeScript) | 6.0.3 | Static typing | Apache-2.0 |
@@ -31,6 +44,10 @@ These permissive direct licenses allow redistribution subject to their condition
 - [MIT](https://opensource.org/license/mit) and ISC require retaining copyright and permission notices. Keep Lucide's complete license including the Feather section. [Browser notices](frontend/public/THIRD-PARTY.txt) include the installed React, React DOM, scheduler, Lucide and Tailwind texts. Vite copies them into dist. Refresh from each package's LICENSE on upgrades.
 - BSD-3-Clause requires copyright, conditions and disclaimer in source and accompanying binary materials. Do not imply endorsement.
 - [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) requires the license, applicable attribution and NOTICE material, retained relevant notices and prominent change notices in modified files.
+
+## Explorer runtime dependencies
+
+All 13 direct editor packages and 17 additional runtime packages were checked against the installed MIT license texts. [Browser notices](frontend/public/THIRD-PARTY.txt) include each package, pinned version and license. Transitive packages include CodeMirror language helpers, Lezer grammars and runtime, cluster breaking, crelt, style-mod and w3c-keyname. The language packages bring in autocomplete and lint modules. The read-only editor enables neither completion nor a lint service.
 
 ## Transitive review before releases
 

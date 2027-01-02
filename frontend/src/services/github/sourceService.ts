@@ -7,7 +7,7 @@ import { getBlob, GitHubError, validSelection, type Limits } from './githubClien
 
 type Selection =
   | { status: 'idle'; node?: undefined }
-  | { status: 'loading' | 'cancelled'; node: TreeNode }
+  | { status: 'loading' | 'cancelled' | 'expired'; node: TreeNode }
   | { status: 'success'; node: TreeNode; file: SourceFile; cached: boolean }
   | { status: 'blocked'; node: TreeNode; message: string }
   | { status: 'error'; node: TreeNode; error: GitHubError }
@@ -22,7 +22,7 @@ function countLines(text: string) {
   return lines + Number(!!text && !/[\r\n]$/.test(text))
 }
 
-// Each instance belongs to a single mounted repository and tree snapshot.
+// A workspace owns one source service per tree snapshot.
 export function createSourceService(repo: GitHubRepositoryDetails, tree: RepositoryTree,
   update: (state: SourceState) => void, quota: (limits: Limits | null) => void,
   { maxFiles = 30, maxBytes = 10 * 1024 ** 2, lifetime = 300_000, timeout = 20_000 } = {}) {
@@ -49,7 +49,8 @@ export function createSourceService(repo: GitHubRepositoryDetails, tree: Reposit
     }
     if (Number.isFinite(next)) expiry = setTimeout(() => {
       trim()
-      publish(selection)
+      publish(selection.status === 'success' && ![...cache.values()].includes(selection.file)
+        ? { status: 'expired', node: selection.node } : selection)
     }, next)
   }
 
@@ -79,7 +80,7 @@ export function createSourceService(repo: GitHubRepositoryDetails, tree: Reposit
     publish({ status: 'cancelled', node: selection.node })
   }
 
-  async function select(node: TreeNode) {
+  async function select(node: TreeNode, cacheOnly = false) {
     if (active && selection.node === node) return
     stop()
     if (!validSelection(repo, tree, node)) {
@@ -98,6 +99,10 @@ export function createSourceService(repo: GitHubRepositoryDetails, tree: Reposit
       cache.delete(key)
       cache.set(key, hit)
       publish({ status: 'success', node, file: hit, cached: true })
+      return
+    }
+    if (cacheOnly) {
+      publish({ status: 'expired', node })
       return
     }
     trim(node.size)

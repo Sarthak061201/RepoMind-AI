@@ -1,8 +1,9 @@
 import { useLayoutEffect, useState } from 'react'
-import { defaults, readPreferences, resetPreferences, savePreferences, type Preferences } from '../preferences'
+import { editorDefaults, readEditorSettings, saveEditorSettings, type EditorSettings, defaults, readPreferences, resetPreferences, savePreferences, type Preferences } from '../preferences'
 
 export function usePreferences() {
   const [values, setValues] = useState(readPreferences)
+  const [editor, setEditor] = useState(readEditorSettings)
   const [stored, setStored] = useState(true)
   const [light, setLight] = useState(false)
 
@@ -26,12 +27,19 @@ export function usePreferences() {
     setStored(savePreferences(changes))
   }
 
+  function updateEditor(changes: Partial<EditorSettings>) {
+    const next = { ...editor, ...changes }
+    setEditor(next)
+    setStored(saveEditorSettings(next))
+  }
+
   function reset() {
+    setEditor(editorDefaults)
     setValues(defaults)
     setStored(resetPreferences())
   }
 
-  return { ...values, light, update, reset, stored }
+  return { ...values, editor, updateEditor, light, update, reset, stored }
 }
 
 export type PreferenceControls = ReturnType<typeof usePreferences>

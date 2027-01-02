@@ -12,7 +12,11 @@ The preview retains up to 2,000 regular files by default and at most 4,000 nodes
 
 Both modes request a single raw Git blob on explicit selection. The source timeout is 20 seconds. GitHub quota and retry deadlines are shared across all three endpoints. Unknown sizes are blocked before retrieval. The per-file limit defaults to 512 KiB and cannot exceed either the aggregate budget (50 MiB by default) or a 2 MiB preview ceiling. Streamed sizes must match tree metadata. Text is UTF-8 only.
 
-The cache evicts least-recently-used entries above 30 files or 10 MiB of source bytes. It reserves room under the aggregate budget for incoming files. Entries expire five minutes after retrieval. An open preview can remain visible after its cache entry expires. These budgets measure content bytes, not browser heap overhead. Large previews render in parts of up to 32,768 UTF-16 code units.
+The cache evicts least-recently-used entries above 30 files or 10 MiB of source bytes. It reserves room under the aggregate budget for incoming files. Entries expire five minutes after retrieval. Expired files release their viewer content and require explicit reload. These budgets measure content bytes, not browser heap overhead. The dashboard renders large previews in parts of up to 32,768 UTF-16 code units.
+
+## Explorer
+
+Both modes share the browser workspace. Internal navigation preserves the repository, tree and tabs without network activity. Up to ten tabs share one active editor. Syntax highlighting falls back to plain text above 200,000 UTF-16 code units, for lines over 8,000 units, unsupported types or a missing grammar. File eligibility and source limits still apply. Editor settings accept 11 to 24 px text and a 200 to 480 px tree width constrained to the available space. Defaults are 14 px, wrapping off and a 280 px tree. Blocked storage leaves controls usable in memory.
 
 ## Future capabilities
 

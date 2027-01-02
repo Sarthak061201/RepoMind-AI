@@ -44,7 +44,7 @@ export default function SettingsPage({ preferences }: { preferences: PreferenceC
       </section>
       <section>
         <h2>Privacy</h2>
-        <p>Only your theme and sidebar preferences are saved in this browser. Reset restores the dark theme and expanded sidebar.</p>
+        <p>Reset restores the dark theme, expanded sidebar, 14 px editor text, wrapping off and a 280 px file tree. Repository data stays in memory.</p>
         <button className="button mt-4" onClick={() => { preferences.reset(); setReset(true) }}>
           <RotateCcw size={15} />Reset Preferences
         </button>

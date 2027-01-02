@@ -6,7 +6,8 @@
 - Phase 3 public metadata retrieval is complete and verified in a local production build against GitHub. The dashboard supports refresh, cancellation, temporary caching, rate limits and error recovery.
 - Phase 3 directory tree retrieval and preview are complete. The local production build was verified against the public RepoMind-AI tree. Search, expansion, structural statistics and partial previews are available.
 - Phase 3 on-demand Git blob retrieval, eligibility filtering, bounded source caching and plain-text preview are complete. Four selected RepoMind-AI files were verified in a local production build.
-- Phase 3 remains in progress pending review of remaining ingestion requirements. Parsing, code analysis and the full explorer remain future work.
+- The dedicated read-only File Explorer, shared workspace, syntax highlighting, tabs and in-file navigation are implemented.
+- Phase 3 remains IN PROGRESS. Public metadata, tree retrieval, filtering, bounded on-demand file loading, rate limits, cancellation and error handling are implemented. The workspace reports request states. It does not measure aggregate ingestion progress or establish complete source coverage. Static analysis and graph processing remain pending.
 
 | Phase | Status | Scope |
 | --- | --- | --- |
@@ -15,7 +16,7 @@
 | 3. Repository ingestion | IN PROGRESS | Verify repository access, retrieve public metadata and files, handle rate limits, filtering, size budgets, real progress, cancellation and errors |
 | 4. Browser static analysis | Planned | Web Workers, Tree-sitter WASM, language detection, multilingual imports, functions, classes and unsupported-language fallback |
 | 5. Graph engine | Planned | Graph construction, dependency resolution, traversal, interactive visualization, node inspection, search, filters and export |
-| 6. Repository intelligence | Planned | Explorer, code viewer, statistics, change impact and what-if analysis |
+| 6. Repository intelligence | Planned | Analysis-backed explorer features, statistics, change impact and what-if analysis |
 | 7. Local backend capabilities | Planned | Authorized repository import, safe ZIP handling, SQLite, Python analysis, NetworkX and deletion |
 | 8. Security and privacy | Planned | Existing authorized alerts, privacy controls, retention settings, audit logging and responsible AI infrastructure |
 | 9. Non-LLM public release | Planned | Integration tests, performance, accessibility, GitHub Actions, public deployment, portfolio documentation and release preparation |

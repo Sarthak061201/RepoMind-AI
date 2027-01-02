@@ -1,14 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
-  ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, File, FileCode2, FileText,
+  ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Braces, FileJson, File, FileCode2, FileText,
   Folder, FolderOpen, FolderTree, GitBranch, GitCommitHorizontal, Link2, RefreshCw, Search, X,
 } from 'lucide-react'
-import type { GitHubRepositoryDetails } from '../../types/repository'
-import type { Limits } from '../../services/github/githubClient'
-import { createSourceService, type SourceState } from '../../services/github/sourceService'
+import { useRepositoryWorkspace } from '../../workspace/RepositoryWorkspaceProvider'
 import { SourcePreview, SourceSummary } from './SourcePreview'
 import { appConfig } from '../../config/app.config'
-import type { TreeState } from '../../services/github/repositoryTreeService'
 import type { RepositoryTree as Tree, TreeNode } from '../../types/repositoryTree'
 import { pageSize, treePage, visibleNodes } from '../../utils/buildFileTree'
 import { formatSize } from '../../utils/repositoryFormat'
@@ -17,15 +14,12 @@ function bytes(size: number) {
   return size < 1024 ? size + ' B' : formatSize(size / 1024)
 }
 
-interface Props {
-  repo: GitHubRepositoryDetails
-  onSourceQuota: (limits: Limits | null) => void
-  state: TreeState
-  onLoad: (refresh: boolean) => void
-  onCancel: () => void
-}
-
-export function RepositoryTree({ repo, onSourceQuota, state, onLoad, onCancel }: Props) {
+export function RepositoryTree() {
+  const { metadata, tree: state, actions } = useRepositoryWorkspace()
+  const onCancel = actions.trees.cancel
+  function onLoad(refresh: boolean) {
+    if (metadata.status === 'success') void actions.trees.load(metadata.details, refresh)
+  }
   const { status, tree, error } = state
   const retryAt = error?.retryAt
   const [readyAt, setReadyAt] = useState<number>()
@@ -56,13 +50,12 @@ export function RepositoryTree({ repo, onSourceQuota, state, onLoad, onCancel }:
     {tree && <>
       <p className="text-xs">{status !== 'success' && 'Showing previous tree. '}
         {state.cached && 'Cached · '}Fetched {new Date(tree.fetchedAt).toLocaleString()}</p>
-      <TreePreview key={JSON.stringify([tree.repositoryId, tree.treeSha, tree.fetchedAt])}
-        repo={repo} onSourceQuota={onSourceQuota} tree={tree} />
+      <TreePreview tree={tree} />
     </>}
   </section>
 }
 
-function TreeStats({ tree }: { tree: Tree }) {
+export function TreeStats({ tree }: { tree: Tree }) {
   const { maxRepositorySizeMB, maxFileSizeKB } = appConfig.limits
   const overBudget = tree.totalKnownBytes > maxRepositorySizeMB * 1024 ** 2 ||
     tree.nodes.some(node => node.size !== null && node.size > maxFileSizeKB * 1024)
@@ -93,14 +86,12 @@ function TreeStats({ tree }: { tree: Tree }) {
   </div>
 }
 
-function TreePreview({ tree, repo, onSourceQuota }: Pick<Props, 'repo' | 'onSourceQuota'> & { tree: Tree }) {
-  const [source, setSource] = useState<SourceState>({ status: 'idle', files: 0, bytes: 0 })
-  const [service] = useState(() => createSourceService(repo, tree, setSource, onSourceQuota))
-  useLayoutEffect(() => service.dispose, [service])
+function TreePreview({ tree }: { tree: Tree }) {
+  const { source, actions: service, notice } = useRepositoryWorkspace()
   const workspace = useRef<HTMLDivElement>(null)
   const lastButton = useRef<HTMLButtonElement | null>(null)
   useLayoutEffect(() => {
-    if (source.node) {
+    if (source.node && lastButton.current) {
       const preview = workspace.current?.querySelector<HTMLElement>('.source-preview')
       preview?.focus({ preventScroll: true })
       preview?.scrollIntoView({ block: 'nearest' })
@@ -111,9 +102,27 @@ function TreePreview({ tree, repo, onSourceQuota }: Pick<Props, 'repo' | 'onSour
       lastButton.current = null
     }
   }, [source.node])
-  const [expanded, setExpanded] = useState(new Set<string>())
-  const [query, setQuery] = useState('')
-  const [page, setPage] = useState(0)
+  return <>
+    <TreeStats tree={tree} />
+    {!tree.nodes.length ? <p>{tree.partial ? 'No usable paths returned.' : 'This branch is empty.'}</p> : <>
+      <SourceSummary tree={tree} state={source} />
+      <div ref={workspace} className={source.node ? 'source-workspace selecting' : 'source-workspace'}>
+        {notice && <p role="alert">{notice}</p>}
+        <TreeFiles tree={tree} onSelect={button => { lastButton.current = button }} />
+        <SourcePreview state={source} onClose={service.dismiss} onCancel={service.cancel}
+          onRetry={() => { if (source.node) void service.select(source.node) }} />
+      </div>
+    </>}
+  </>
+}
+
+export function TreeFiles({ tree, onSelect }: { tree: Tree; onSelect: (button: HTMLButtonElement) => void }) {
+  const { expanded, query, page, source, actions, reveal } = useRepositoryWorkspace()
+  const list = useRef<HTMLUListElement>(null)
+  const pending = useRef<number | null>(null)
+  const setPage = (page: number) => actions.browse({ page })
+  const setExpanded = (expanded: Set<string>) => actions.browse({ expanded })
+  const setQuery = (query: string) => actions.browse({ query })
   const searching = !!query.trim()
   const visible = visibleNodes(tree.nodes, expanded, query)
   const rows = treePage(visible, page)
@@ -129,50 +138,93 @@ function TreePreview({ tree, repo, onSourceQuota }: Pick<Props, 'repo' | 'onSour
     setExpanded(next)
   }
 
-  return <>
-    <TreeStats tree={tree} />
-    {!tree.nodes.length ? <p>{tree.partial ? 'No usable paths returned.' : 'This branch is empty.'}</p> : <>
-      <SourceSummary tree={tree} state={source} />
-      <div ref={workspace} className={source.node ? 'source-workspace selecting' : 'source-workspace'}>
-        <div className="source-files">
-          <div className="tree-tools">
-            <div className="url-field">
-              <Search size={16} />
-              <input aria-label="Search file tree" placeholder="Search names or paths" value={query}
-                onChange={event => search(event.target.value)}
-                onKeyDown={event => { if (event.key === 'Escape') search('') }} />
-              {query && <button className="icon-button" aria-label="Clear search" onClick={() => search('')}><X /></button>}
-            </div>
-            {!searching && <>
-              <button className="button" onClick={() => {
-                setExpanded(new Set(tree.nodes.filter(node => node.children.length).map(node => node.path)))
-                setPage(0)
-              }}><ChevronsUpDown size={15} />Expand all</button>
-              <button className="button" onClick={() => { setExpanded(new Set()); setPage(0) }}>
-                <ChevronsDownUp size={15} />Collapse all</button>
-            </>}
-          </div>
-          {!rows.length && <p role="status">No matching files or folders. Try a different name or path.</p>}
-          {rows.length > 0 && <ul className="tree-rows" key={page} aria-label="Files and folders">
-            {rows.map(node => <TreeRow key={node.path} node={node} open={searching || expanded.has(node.path)}
-              selected={source.node === node} select={button => {
-                lastButton.current = button
-                void service.select(node)
-              }}
-              toggle={searching ? undefined : () => toggle(node)} />)}
-          </ul>}
-          {visible.length > pageSize && <div className="mt-2 flex items-center justify-between gap-1">
-            <button className="button" disabled={!page} onClick={() => setPage(page - 1)}>Previous</button>
-            <span role="status">{page + 1} / {Math.ceil(visible.length / pageSize)}</span>
-            <button className="button" disabled={(page + 1) * pageSize >= visible.length}
-              onClick={() => setPage(page + 1)}>Next</button>
-          </div>}
+
+  function focusRow(index: number) {
+    const row = list.current?.children[index % pageSize]?.querySelector<HTMLElement>('.tree-row')
+    row?.focus({ preventScroll: true })
+    row?.scrollIntoView({ block: 'nearest' })
+  }
+
+  useLayoutEffect(() => {
+    if (!reveal) return
+    const index = rows.findIndex(item => item.path === reveal.path)
+    if (index >= 0) focusRow(index)
+  }, [reveal])
+
+  useLayoutEffect(() => {
+    if (pending.current !== null) {
+      focusRow(pending.current)
+      pending.current = null
+    }
+  }, [page])
+
+  function navigate(event: React.KeyboardEvent<HTMLUListElement>) {
+    const item = (event.target as HTMLElement).closest('li')
+    if (!item) return
+    const index = page * pageSize + Array.from(event.currentTarget.children).indexOf(item)
+    const node = visible[index]
+    let next = index
+    switch (event.key) {
+      case 'ArrowUp': next--; break
+      case 'ArrowDown': next++; break
+      case 'Home': next = 0; break
+      case 'End': next = visible.length - 1; break
+      case 'ArrowRight':
+        if (!node.children.length) return
+        if (!searching && !expanded.has(node.path)) toggle(node)
+        else next++
+        break
+      case 'ArrowLeft':
+        if (!searching && expanded.has(node.path) && node.children.length) toggle(node)
+        else next = visible.findIndex(parent => parent.path === node.parentPath)
+        break
+      default: return
+    }
+    event.preventDefault()
+    if (next < 0 || next >= visible.length || next === index) return
+    if (Math.floor(next / pageSize) === page) focusRow(next)
+    else {
+      pending.current = next
+      setPage(Math.floor(next / pageSize))
+    }
+  }
+
+  return (
+    <div className="source-files">
+      <div className="tree-tools">
+        <div className="url-field">
+          <Search size={16} />
+          <input aria-label="Search file tree" placeholder="Search names or paths" value={query}
+            onChange={event => search(event.target.value)}
+            onKeyDown={event => { if (event.key === 'Escape') search('') }} />
+          {query && <button className="icon-button" aria-label="Clear search" onClick={() => search('')}><X /></button>}
         </div>
-        <SourcePreview state={source} onClose={service.close} onCancel={service.cancel}
-          onRetry={() => { if (source.node) void service.select(source.node) }} />
+        {!searching && <>
+          <button className="button" onClick={() => {
+            setExpanded(new Set(tree.nodes.filter(node => node.children.length).map(node => node.path)))
+            setPage(0)
+          }}><ChevronsUpDown size={15} />Expand all</button>
+          <button className="button" onClick={() => { setExpanded(new Set()); setPage(0) }}>
+            <ChevronsDownUp size={15} />Collapse all</button>
+        </>}
       </div>
-    </>}
-  </>
+      {!rows.length && <p role="status">No matching files or folders. Try a different name or path.</p>}
+      {rows.length > 0 && <ul ref={list} onKeyDown={navigate} className="tree-rows" key={page} aria-label="Files and folders">
+        {rows.map(node => <TreeRow key={node.path} node={node} open={searching || expanded.has(node.path)}
+          selected={source.node === node || (node.type === 'directory' && !!source.node?.path.startsWith(node.path + '/'))} select={button => {
+            onSelect(button)
+            void actions.select(node)
+          }}
+          toggle={searching ? undefined : () => toggle(node)} />)}
+      </ul>}
+      {visible.length > pageSize && <div className="mt-2 flex items-center justify-between gap-1">
+        <button className="button" disabled={!page} onClick={() => setPage(page - 1)}>Previous</button>
+        <span role="status">{page + 1} / {Math.ceil(visible.length / pageSize)}</span>
+        <button className="button" disabled={(page + 1) * pageSize >= visible.length}
+          onClick={() => setPage(page + 1)}>Next</button>
+      </div>}
+    </div>
+  )
 }
 
 function TreeRow({ node, open, toggle, selected, select }: {
@@ -183,7 +235,7 @@ function TreeRow({ node, open, toggle, selected, select }: {
   select: (button: HTMLButtonElement) => void
 }) {
   const folder = node.type === 'directory'
-  const Icon = folder ? (open ? FolderOpen : Folder) : node.type === 'symlink' ? Link2 :
+  const Icon = node.inferredType === 'JSON' ? FileJson : ['TypeScript', 'TSX', 'JavaScript', 'JSX'].includes(node.inferredType ?? '') ? Braces : folder ? (open ? FolderOpen : Folder) : node.type === 'symlink' ? Link2 :
     node.type === 'submodule' ? GitCommitHorizontal : node.inferredType === 'Unknown' ? File :
       ['Markdown', 'Text'].includes(node.inferredType ?? '') ? FileText : FileCode2
   const Chevron = open ? ChevronDown : ChevronRight
@@ -201,7 +253,7 @@ function TreeRow({ node, open, toggle, selected, select }: {
     style: { paddingLeft: 'min(' + (6 + node.depth * 16) + 'px, 28%)' } }
   return <li>
     {!folder ? <button {...props} aria-pressed={selected} onClick={event => select(event.currentTarget)}>{content}</button> :
-      interactive ? <button {...props} aria-expanded={open} onClick={toggle}>{content}</button> :
+      interactive ? <button {...props} data-ancestor={selected} aria-expanded={open} onClick={toggle}>{content}</button> :
       <div {...props} tabIndex={0}>{content}</div>}
     <span className="tree-path">{node.path}</span>
   </li>
