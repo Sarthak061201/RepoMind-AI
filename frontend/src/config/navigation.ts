@@ -10,7 +10,7 @@ export const resources = [
 
 export const tools = [
   { path: '/explorer', title: 'File Explorer', description: 'Browse directories, source files and file metadata.' },
-  { path: '/graph', title: 'Dependency Graph', description: 'Visualize connections between files and modules.' },
+  { path: '/graph', title: 'Dependency Graph', description: 'Inspect file connections, import rankings and circular groups.' },
   { path: '/impact', title: 'Change Impact', description: 'Identify components that an edit could affect.' },
   { path: '/security', title: 'Security Review', description: 'Review authorized alerts and defensive remediation guidance.' },
 ] as const

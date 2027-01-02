@@ -56,7 +56,7 @@ A resolved target can have no scanned source. Coverage counts supported files sc
 | 6,000 records and 4 MiB of serialized UTF-8 record data per run | Limit both index size and unusually verbose records. This budget excludes JS object and map overhead |
 | 30 rows per page | Bound rendered elements in both views |
 
-The path set takes one pass over the tree. Resolution checks a bounded candidate list per occurrence. Each report builds adjacency sets and occurrence maps in one pass over retained files and records. Forward and reverse sets deduplicate ordered file pairs. Outgoing and incoming lists retain individual evidence. Cycles need no recursion. A future graph engine can emit one imports edge per forward pair and attach the occurrence IDs. Traversal and impact analysis are outside this phase.
+The path set takes one pass over the tree. Resolution checks a bounded candidate list per occurrence. Each report builds adjacency sets and occurrence maps in one pass over retained files and records. Forward and reverse sets deduplicate ordered file pairs. Outgoing and incoming lists retain individual evidence. Cycles need no recursion. The [graph engine](graph-engine.md) emits one imports edge per directed file pair with occurrence IDs as evidence. Change impact analysis remains planned.
 
 Extraction timing sums worker walks. Resolution timing sums controller collection including identity and byte accounting. These exclude initial path indexing, report construction, rendering and network latency.
 

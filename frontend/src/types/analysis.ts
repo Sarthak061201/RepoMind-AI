@@ -68,6 +68,8 @@ export interface SourceRun extends JobIdentity {
   syntax: ParsingSummary
   index: WorkspaceSymbolIndex
   dependencies: DependencyIndex
+  knownTreeFiles: number
+  treePartial: boolean
   eligibleTreeFiles: number
   scope?: string
   phase: 'retrieving' | 'processing'

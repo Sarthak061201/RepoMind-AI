@@ -6,7 +6,7 @@ RepoMind AI is a local-first repository intelligence project. When imports span 
 
 ## Status · 0.1.0 · Under development
 
-The [public preview](https://repomind-ai.pages.dev/) is deployed on Cloudflare Pages from main. Phase 2 is complete. Phase 3 browser ingestion is implemented. Phase 4 browser analysis is in progress. This checkout includes a read-only File Explorer and local source statistics. Changes reach the site through the existing deployment pipeline once merged.
+The [public preview](https://repomind-ai.pages.dev/) is deployed on Cloudflare Pages from main. Phase 2 is complete. Phase 3 browser ingestion is implemented. Phase 5 graph engine work is in progress. This checkout includes local static analysis and a read-only File Explorer. Changes reach the site through the existing deployment pipeline once merged.
 
 Select **Open Workspace** to get started. Browser mode requires no installation, login, token or FastAPI server. Source preview, statistics, syntax inspection and named symbol search are available. After analysis, search [Dependencies](docs/dependency-analysis.md) for imports, filter by resolution status and select a source line to inspect it. Use **Imported by** in File Explorer to see observed references. External candidates are unverified and coverage depends on the files scanned.
 
@@ -15,7 +15,8 @@ Select **Open Workspace** to get started. Browser mode requires no installation,
 | / | Landing page and project links |
 | /dashboard | Public GitHub and local ZIP inputs, repository and folder estimates, progress, coverage and analysis results |
 | /explorer | Shared repository tree, up to ten file tabs and a read-only CodeMirror viewer |
-| /graph, /impact, /security, /assistant | Planned feature descriptions and return navigation |
+| /graph | Observed file dependencies, connectivity rankings and circular groups |
+| /impact, /security, /assistant | Planned feature descriptions and return navigation |
 | /settings | Dark, light or system appearance, desktop sidebar width, configuration and preference reset |
 | /help | FAQ and documentation links |
 
@@ -77,6 +78,10 @@ Job progress includes skips and failures. Coverage counts only successes against
 Choose **Explore Symbols** after analysis to search named definitions by name, scope, kind or path. In File Explorer use **Outline** for the active file and **Symbols** for all analyzed files. Select a result to highlight its identifier. The [symbol extraction guide](docs/symbol-extraction.md) explains supported forms, partial results and limits.
 
 Planned work includes dependency visualization, complexity metrics, what-if analysis and review of existing Dependabot alerts. Optional local AI assistance will come after the analysis data is ready.
+
+### Graph Overview
+
+Run analysis, then open **Dependency Graph**. Review incoming and outgoing file counts, expand a circular group for an example path and select a file to inspect it in File Explorer. The [graph engine](docs/graph-engine.md) uses retained imports and known targets. Coverage warnings identify partial results. An isolated file has no observed internal connections. Interactive visualization remains planned.
 
 ## Structure and stack
 

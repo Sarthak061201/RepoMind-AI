@@ -10,6 +10,7 @@ import DashboardPage from './pages/DashboardPage'
 import SettingsPage from './pages/SettingsPage'
 import HelpPage from './pages/HelpPage'
 
+const GraphPage = lazy(() => import('./pages/GraphPage'))
 const ExplorerPage = lazy(() => import('./pages/ExplorerPage'))
 
 function subscribe(onChange: () => void) {
@@ -40,6 +41,7 @@ export default function App() {
 
   function page() {
     switch (route?.path) {
+      case '/graph': return <Suspense fallback={<p role="status">Opening graph...</p>}><GraphPage /></Suspense>
       case '/dashboard': return <DashboardPage />
       case '/explorer': return <Suspense fallback={<p role="status">Opening explorer...</p>}>
         <ExplorerPage preferences={preferences} />

@@ -1,0 +1,34 @@
+.graph-page { font-size: 13px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.graph-page :is(svg, summary, .graph-row a, .graph-pager button) { color: var(--color-mint); }
+.graph-page svg { flex-shrink: 0; }
+.graph-page summary { cursor: pointer; padding-top: 8px; font-weight: 500; }
+.graph-metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; padding: 22px; }
+.graph-metrics > div { display: grid; gap: 4px; color: var(--color-muted); font-size: 12px; }
+.graph-metrics strong { font-size: 26px; color: var(--color-mint); line-height: 1.3; }
+.graph-coverage { background: var(--tint); padding: 16px 22px; border-radius: 0 0 12px 12px; }
+.graph-coverage p { margin-top: 4px; }
+.graph-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+.graph-grid section { padding: 20px; }
+.graph-grid h2 { display: flex; align-items: center; gap: 9px; margin-bottom: 4px; }
+.graph-grid p { font-size: 12px; margin-bottom: 12px; }
+.graph-row, .graph-circle { border-top: 1px solid var(--color-line); padding: 10px 0; }
+.graph-row { display: flex; align-items: center; gap: 12px; }
+.graph-row a { flex: 1; }
+.graph-row a:hover { text-decoration: underline; }
+.graph-row small { display: block; color: var(--color-muted); }
+.graph-row strong { min-width: 2ch; text-align: right; }
+.graph-bar { width: 22%; height: 5px; background: var(--color-raised); border-radius: 6px; }
+.graph-bar span { display: block; height: 100%; background: var(--color-mint); border-radius: inherit; }
+.graph-circle summary { padding: 4px 0; }
+.graph-circle p, .graph-circle h3 { margin: 12px 0 6px; }
+.graph-pager { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+.graph-pager button { padding: 8px 0; }
+.graph-pager button:disabled { color: var(--color-muted); }
+@media (max-width: 960px) {
+  .graph-grid { grid-template-columns: minmax(0, 1fr); }
+  .graph-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .graph-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .graph-grid section, .graph-metrics, .graph-coverage { padding: 16px; }
+}

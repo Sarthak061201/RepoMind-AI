@@ -55,6 +55,7 @@ export function createAnalysisController(factory = createWorker, timeout = 30_00
     let lastReport = -Infinity
     let pendingReport: ReturnType<typeof setTimeout> | undefined
     const supported = supportedCount(tree)
+    const knownTreeFiles = tree.nodes.filter(node => node.type === 'file').length
     const eligibleTreeFiles = summarizeEligibility(tree).eligible
     const issues: SourceRun['issues'] = []
     const warnings: AnalysisWarning[] = prior?.warnings.filter(w => w.code === 'preview') ?? []
@@ -85,7 +86,7 @@ export function createAnalysisController(factory = createWorker, timeout = 30_00
         issues: issues.slice(), scope: plan?.scope, phase, retrievedFiles, reservedBytes, requests,
         ...identity, status, startedAt, completedAt: stopped ? Date.now() : undefined,
         durationMs: performance.now() - startTime, currentPath: current?.path,
-        eligibleTreeFiles, queuedFiles, processedFiles: files.length, skippedFiles, failedFiles,
+        knownTreeFiles, treePartial: tree.partial, eligibleTreeFiles, queuedFiles, processedFiles: files.length, skippedFiles, failedFiles,
         index: buildIndex(files), dependencies: buildDependencyIndex(files),
         syntax: parsingSummary(supported, loaded, files),
         partial: tree.partial || files.length < eligibleTreeFiles,

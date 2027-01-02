@@ -1,3 +1,4 @@
+import { graphFor } from '../src/services/graph/overview.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createParserManager } from '../src/services/analysis/parsing/parserManager.ts'
@@ -199,6 +200,11 @@ test('GitHub and ZIP folder jobs resolve known unprocessed targets without addit
     assert.equal(result.partial, true)
     assert.equal(result.dependencies.relationships, 3)
     assert.equal(result.dependencies.reverse.get('target.js').size, 3)
+    const graph = graphFor(result)
+    assert.equal(graph.stats.connections, 3)
+    assert.equal(graph.stats.referenced, 1)
+    assert.equal(graph.index.graph.coverage.partial, true)
+    assert.equal(graphFor(result), graph)
     assert.equal(h.reads.length, 3)
     assert.ok(!h.reads.includes('target.js'))
     ids.add(result.dependencies.items[0].id)
@@ -215,10 +221,16 @@ test('loaded-only job still resolves evicted paths and repository mode exceeds p
   assert.ok(!h.cache.list().some(r => r.path === 'target.js'))
   const loaded = await h.run('loaded')
   assert.equal(loaded.dependencies.relationships, 30)
+  assert.equal(graphFor(loaded).stats.files, 31)
+  assert.equal(graphFor(loaded).index.graph.coverage.scope, null)
   assert.equal(h.reads.length, 36)
   const result = await h.run()
   assert.equal(result.dependencies.relationships, 35)
-  assert.equal(h.reads.length, 41)
+  assert.equal(graphFor(result).stats.connections, 35)
+  const fresh = await h.run()
+  assert.notEqual(graphFor(result), graphFor(fresh))
+  assert.equal(graphFor(fresh).stats.connections, 35)
+  assert.equal(h.reads.length, 46)
 })
 
 test('cancel and resume keep prior occurrences once, clear and snapshot switch reject stale replies', async t => {
@@ -231,18 +243,26 @@ test('cancel and resume keep prior occurrences once, clear and snapshot switch r
   const cancelled = await h.run()
   assert.equal(cancelled.status, 'cancelled')
   assert.equal(cancelled.dependencies.items.length, 1)
+  assert.equal(graphFor(cancelled).stats.connections, 1)
+  assert.ok(graphFor(cancelled).index.graph.coverage.partial)
   h.provider.read = read
   const resumed = await h.run('resume')
   assert.equal(resumed.dependencies.items.length, 3)
+  assert.equal(graphFor(resumed).stats.connections, 3)
+  assert.equal(graphFor(resumed).stats.occurrences.internal, 3)
   assert.equal(resumed.dependencies.items[0].id, cancelled.dependencies.items[0].id)
   const previous = h.tree.repositoryId
   h.controller.clear()
   assert.equal(h.controller.snapshot(), undefined)
+  assert.equal(graphFor(h.controller.snapshot()), undefined)
   h.tree.repositoryId = 'zip:' + globalThis.crypto.randomUUID()
   const next = h.run()
   const old = await packet('src/a0.js', 'import "../target"', {
     jobId: 3, repositoryId: previous, treeSha: null, blobSha: null,
   })
   h.workers.at(-1).onmessage?.({ data: old })
-  assert.ok((await next).dependencies.items.every(i => i.repositoryId === h.tree.repositoryId))
+  const switched = await next
+  assert.ok(switched.dependencies.items.every(i => i.repositoryId === h.tree.repositoryId))
+  assert.equal(graphFor(switched).index.graph.snapshot.repositoryId, h.tree.repositoryId)
+  assert.ok(!graphFor(switched).index.hasNode(graphFor(resumed).index.graph.nodes[0].id))
 })
