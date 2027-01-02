@@ -9,6 +9,8 @@ const questions = [
   ['Which GitHub URLs can I check?', 'Use https://github.com/owner/repository or github.com/owner/repository. A www prefix, trailing slash or .git suffix is fine. Use the homepage without file paths, queries or fragments.'],
   ['What does Load Repository do?', 'It checks the URL locally, then requests public details, activity and topics from GitHub. The example only fills the field. Refresh metadata requests a fresh copy.'],
   ['Where does my URL go?', 'Submitting sends the owner and name to GitHub. Up to 20 results stay in dashboard memory for five minutes of reuse. Clear or leave the dashboard to discard them. Copy URL saves the address to your clipboard.'],
+  ['How do I explore the file tree?', 'After loading a repository, select Load File Tree. GitHub returns paths on the default branch. Expand folders or search names, paths and extensions locally. Escape clears the search and restores expanded folders. Symlinks and submodules stay closed. File types are guesses from names.'],
+  ['Why are the statistics partial?', 'GitHub can truncate large trees. Browser limits or invalid paths can also omit entries. Counts and known sizes cover only the preview. It shows up to 100 rows per page and caches trees for two minutes. Refresh tree uses the same GitHub request quota as metadata.'],
   ['Why did a load fail?', 'Check the URL, public access and your connection. GitHub limits requests by network address. Wait until the indicated time before retrying a limited request.'],
   ['Is repository analysis available?', 'No. Loading metadata does not download source files or start analysis.'],
   ['Do I need an AI model?', 'No. Core functionality is independent of AI. Local AI assistance is planned as an optional addition.'],

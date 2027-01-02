@@ -6,14 +6,14 @@ RepoMind AI is a local-first repository intelligence project. When imports span 
 
 ## Status · 0.1.0 · Under development
 
-The [public preview](https://repomind-ai.pages.dev/) is deployed on Cloudflare Pages from main. Phase 2 is complete. Phase 3 is in progress. This checkout adds public GitHub metadata to the dashboard. Changes reach the site through the existing deployment pipeline once merged.
+The [public preview](https://repomind-ai.pages.dev/) is deployed on Cloudflare Pages from main. Phase 2 is complete. Phase 3 is in progress. This checkout adds a searchable file tree to the GitHub repository overview. Changes reach the site through the existing deployment pipeline once merged.
 
 Select **Open Workspace** to get started. Browser mode requires no installation, login, token or FastAPI server. Source retrieval and code analysis are still planned.
 
 | Route | Available today |
 | --- | --- |
 | / | Landing page and project links |
-| /dashboard | GitHub URL validation, public metadata and activity, tool links and privacy information |
+| /dashboard | GitHub URL validation, public metadata, activity, file tree, tool links and privacy information |
 | /explorer, /graph, /impact, /security, /assistant | Planned feature descriptions and return navigation |
 | /settings | Dark, light or system appearance, desktop sidebar width, configuration and preference reset |
 | /help | FAQ and documentation links |
@@ -27,6 +27,12 @@ On the dashboard, paste a public repository homepage or choose the example to fi
 Typing, choosing the example and validation stay local. Submitting a valid URL sends its owner and name to the GitHub REST API. The dashboard shows public details, topics, stars, forks, subscribers and open issues including pull requests. **Copy URL** copies the canonical address and **View on GitHub** opens it.
 
 Up to 20 successful results stay in dashboard memory for reuse for five minutes. **Refresh metadata** requests new data. Clearing the form or leaving the dashboard discards the cache. Cancel stops an active request. Check the address and public access if unavailable. Retry connection failures manually and wait until the displayed time if GitHub limits requests.
+
+### Explore the file tree
+
+Select **Load File Tree** after loading a public repository. The dashboard uses one [Git Trees request](https://docs.github.com/en/rest/git/trees#get-a-tree) for the default branch on a cache miss. Expand folders or search by name, extension or path without further requests. Press Escape to restore your previous expansion. Symlinks and submodules stay closed. File types are inferred from names. No source contents are retrieved.
+
+**Refresh tree** bypasses the two-minute memory cache. Both requests share GitHub rate limits. A failed refresh keeps the previous preview visible. Partial statistics describe only retained paths. GitHub truncation, invalid entries and [browser limits](docs/execution-modes.md) are reported separately.
 
 The [progress component](frontend/src/features/analysis/AnalysisProgress.tsx) is ready for future analyzer events. A valid URL starts no analysis. Planned work includes authorized GitHub and ZIP imports, file browsing, symbol extraction, dependency visualization, complexity metrics, repository statistics, what-if analysis and review of existing Dependabot alerts. Optional local AI assistance will come after the analysis data is ready.
 

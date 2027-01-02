@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CircleAlert, CircleCheck, GitBranch, LoaderCircle, Link2, X } from 'lucide-react'
 import { repository } from '../../config/navigation'
 import { createRepositoryService, type MetadataState } from '../../services/github/repositoryService'
+import { createTreeService, type TreeState } from '../../services/github/repositoryTreeService'
 import { RepositoryOverview } from './RepositoryOverview'
 import { RepositoryPreview } from './RepositoryPreview'
 import folder from '../../folder.svg'
@@ -11,11 +12,18 @@ export function RepositoryInput() {
   const [value, setValue] = useState('')
   const [validation, setValidation] = useState<string>()
   const [state, setState] = useState<MetadataState>({ status: 'idle' })
-  const [service] = useState(() => createRepositoryService(setState))
+  const [tree, setTree] = useState<TreeState>({ status: 'idle' })
+  const [trees] = useState(() => createTreeService(setTree))
+  useEffect(() => trees.stop, [trees])
+  const [service] = useState(() => createRepositoryService(next => {
+    trees.reset()
+    setState(next)
+  }))
   useEffect(() => service.stop, [service])
   const loading = state.status === 'loading'
 
   function edit(next: string) {
+    if (!next) trees.reset(true)
     service.reset(!next)
     if (next.includes('@')) {
       setValue('')
@@ -90,7 +98,9 @@ export function RepositoryInput() {
     </form>
     {(loading || state.status === 'error') &&
       <RepositoryPreview identity={state.identity} onClear={() => fill('')} />}
-    {state.status === 'success' && <RepositoryOverview details={state.details} limits={state.limits}
+    {state.status === 'success' && <RepositoryOverview details={state.details}
+      treeState={tree} onLoadTree={refresh => void trees.load(state.details, refresh)} onCancelTree={trees.cancel}
+      limits={tree.limits === undefined ? state.limits : tree.limits} metadataCached={!state.limits}
       onRefresh={() => service.load(value, true)} onClear={() => fill('')} />}
   </section>
 }

@@ -10,6 +10,10 @@ GitHubRepositoryDetails represents live public metadata. The adapter validates t
 
 Quota headers belong to the request. Cached results retain fetchedAt and omit quota. Missing headers remain unknown. Reset epochs convert from seconds to milliseconds.
 
+[RepositoryTree](../frontend/src/types/repositoryTree.ts) describes the observed default branch at fetchedAt. treeSha identifies the Git tree. commitSha stays null because Git Trees does not identify the commit. rootNodes and preorder nodes share objects. Paths serve as stable IDs within the tree. Depth starts at zero for root entries. Folder depth counts levels starting at one. Inferred parents have null mode and SHA.
+
+TreeNode extends RepositoryFile with folder children and leaf kinds for symbolic links (120000 blobs) and submodules (160000 commits). Regular blobs use 100644 or 100755. Directories use 040000. inferredType is a filename heuristic and language remains null. Only regular files contribute to extension frequencies and known bytes. Unknown sizes are counted separately. truncated reflects GitHub, localLimit records browser bounds and partial also covers malformed or conflicting entries. skippedEntries counts observed omissions only.
+
 RepositoryMetadata identifies an immutable snapshot. Preserve its source (github, zip or local), name, available owner, description, URL, default branch, primary language and resolved commit SHA. Use a stable opaque snapshot ID derived from source identity and revision or content digest. Never use a mutable branch name alone. Both analyzedAt fields carry the same UTC ISO 8601 completion timestamp.
 
 RepositoryFile describes a discovered file or directory. Normalize separators to forward slashes, preserve case, omit the leading slash and reject traversal, absolute paths, empty segments and collisions. Keep the final segment as name and the relative container as parentPath, null for root entries. Extensions omit the dot. Size is bytes, null for directories or unknown sizes. Do not expose machine paths.

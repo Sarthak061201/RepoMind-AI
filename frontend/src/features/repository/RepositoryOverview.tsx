@@ -4,18 +4,24 @@ import { External } from '../../components/Navigation'
 import type { Limits } from '../../services/github/githubClient'
 import type { GitHubRepositoryDetails } from '../../types/repository'
 import { calendar, compact, formatSize, statistics } from '../../utils/repositoryFormat'
+import type { TreeState } from '../../services/github/repositoryTreeService'
+import { RepositoryTree } from './RepositoryTree'
 import { CopyUrl } from './RepositoryPreview'
 
 interface Props {
   details: GitHubRepositoryDetails
   limits: Limits | null
+  metadataCached: boolean
+  treeState: TreeState
+  onLoadTree: (refresh: boolean) => void
+  onCancelTree: () => void
   onRefresh: () => void
   onClear: () => void
 }
 
 const icons = [Star, GitFork, Eye, CircleDot]
 
-export function RepositoryOverview({ details: repo, limits, onRefresh, onClear }: Props) {
+export function RepositoryOverview({ details: repo, limits, metadataCached, treeState, onLoadTree, onCancelTree, onRefresh, onClear }: Props) {
   const [expanded, setExpanded] = useState(false)
   const details = [
     ['Primary language', repo.primaryLanguage],
@@ -65,11 +71,12 @@ export function RepositoryOverview({ details: repo, limits, onRefresh, onClear }
       <button className="button" onClick={onClear}><X size={15} />Clear repository</button>
     </div>
     <footer className="mt-4 flex flex-wrap justify-between gap-1 text-muted">
-      <span>{limits ? 'Fetched' : 'Cached · Fetched'} {new Date(repo.fetchedAt).toLocaleString()}</span>
+      <span>{!metadataCached ? 'Fetched' : 'Cached · Fetched'} {new Date(repo.fetchedAt).toLocaleString()}</span>
       {limits?.remaining != null && limits.limit && limits.remaining <= limits.limit ?
         <span>GitHub API requests remaining: {limits.remaining} / {limits.limit}
           {limits.remaining === 0 && limits.resetAt && ' · Resets ' + new Date(limits.resetAt).toLocaleString()}
         </span> : null}
     </footer>
+    <RepositoryTree state={treeState} onLoad={onLoadTree} onCancel={onCancelTree} />
   </section>
 }

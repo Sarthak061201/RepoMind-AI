@@ -2,6 +2,14 @@
 
 Browser is the default. Both modes share the landing page, workspace and public GitHub metadata loader. The mode indicator reflects configuration only. Interface preferences can persist locally. The [public preview](https://repomind-ai.pages.dev/) uses browser mode. In either configuration, submitting a validated public homepage requests metadata directly from GitHub. No local service, credentials or model are needed. The dashboard caches up to 20 results in memory for five minutes. Refresh skips the cache and remains subject to GitHub limits. File retrieval, analysis, persistence and AI are future work.
 
+## File tree limits
+
+Both modes use the same browser Git Trees request and shared GitHub request quota. [GitHub limits recursive responses](https://docs.github.com/en/rest/git/trees#get-a-tree) to 100,000 entries and 7 MB. The client stops reading above 8 MiB of decoded JSON and reports an error because incomplete JSON cannot be processed safely. Usable truncated responses show partial counts without fetching subtrees.
+
+The preview retains up to 2,000 regular files by default and at most 4,000 nodes including inferred directories. Paths are limited to 64 segments, 4,096 UTF-16 code units per path and one million combined across retained paths. Processing yields every 500 entries. Pages mount at most 100 rows. The two-minute cache holds up to three trees and 6,000 nodes in total. These bounds limit work but do not guarantee a fixed browser heap size.
+
+## Future capabilities
+
 | Planned behavior | Public browser | Full local |
 | --- | --- | --- |
 | Installation | Visit the static site in a compatible browser | Run the frontend and Python service locally |
@@ -29,4 +37,4 @@ Copy [frontend/.env.example](../frontend/.env.example) to frontend/.env for loca
 | VITE_MAX_FILE_SIZE_KB | 512 KiB per file |
 | VITE_MAX_REPOSITORY_SIZE_MB | 50 MiB combined |
 
-Limits accept positive decimal safe integers without leading zeros. Invalid fields fall back independently. These are proposed processing budgets, not measured capacities or active ingestion controls. Future providers must check actual bytes, also enforce independent hard limits and reduce work when resources run low.
+Limits accept positive decimal safe integers without leading zeros. Invalid fields fall back independently. The regular file count limits the tree preview. The size budgets flag large files and totals without hiding their metadata. Future providers must check actual bytes, also enforce independent hard limits and reduce work when resources run low.

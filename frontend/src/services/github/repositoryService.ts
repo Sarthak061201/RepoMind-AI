@@ -1,6 +1,6 @@
 import type { GitHubRepositoryDetails } from '../../types/repository'
 import { parseGitHubUrl, type RepositoryIdentity } from '../../utils/githubUrl.ts'
-import { getRepository, GitHubError, nextAttempt, type Limits } from './githubClient.ts'
+import { getRepository, GitHubError, quotaError, type Limits } from './githubClient.ts'
 
 type JsonObject = Record<string, unknown>
 
@@ -94,9 +94,6 @@ export type MetadataState =
   | { status: 'error'; identity: RepositoryIdentity; error: GitHubError }
   | { status: 'success'; details: GitHubRepositoryDetails; limits: Limits | null }
 
-// Quota applies across repositories, even when leaving or clearing the dashboard.
-let blockedUntil = 0
-
 export function createRepositoryService(update: (state: MetadataState) => void, timeoutMs = 15_000) {
   const cache = new Map<string, GitHubRepositoryDetails>()
   let active: { key: string; controller: AbortController; timer: ReturnType<typeof setTimeout> } | undefined
@@ -135,8 +132,9 @@ export function createRepositoryService(update: (state: MetadataState) => void, 
       return
     }
     cache.delete(key)
-    if (blockedUntil > Date.now()) {
-      update({ status: 'error', identity, error: new GitHubError('limited', blockedUntil) })
+    const blocked = quotaError()
+    if (blocked) {
+      update({ status: 'error', identity, error: blocked })
       return
     }
     const controller = new AbortController()
@@ -153,7 +151,6 @@ export function createRepositoryService(update: (state: MetadataState) => void, 
     try {
       const { data, limits } = await getRepository(identity.url, signal)
       if (signal.aborted) return
-      if (limits.remaining === 0) blockedUntil = nextAttempt(limits)
       validateResponse(data, identity)
       const details = mapRepository(data)
       if (cache.size >= 20) {
@@ -165,7 +162,6 @@ export function createRepositoryService(update: (state: MetadataState) => void, 
     } catch (cause) {
       if (signal.aborted) return
       const error = cause instanceof GitHubError ? cause : new GitHubError('invalid')
-      if (error.retryAt) blockedUntil = error.retryAt
       update({ status: 'error', identity, error })
     } finally {
       if (!signal.aborted && active) {

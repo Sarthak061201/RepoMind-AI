@@ -4,6 +4,16 @@ The [Cloudflare Pages preview](https://repomind-ai.pages.dev/) serves the React 
 
 A dashboard instance owns a case-insensitive, five-minute cache of up to 20 successful responses. Refresh bypasses it. Clearing or unmounting discards it. Editing, replacement, cancellation, timeout (15 seconds by default) and unmount abort active work. Aborted responses cannot publish results. A page-level retry deadline survives dashboard navigation without retaining repository identity.
 
+## Public directory preview
+
+After metadata succeeds, [repositoryTreeService](../frontend/src/services/github/repositoryTreeService.ts) uses the shared client for one GET /repos/{owner}/{repo}/git/trees/{encodedDefaultBranch}?recursive=1. GitHub accepts a ref directly, including a slash encoded as %2F. This avoids branch or commit lookups. Requests share quota deadlines and use a 20-second tree timeout. No background traversal occurs.
+
+The [builder](../frontend/src/utils/buildFileTree.ts) indexes paths in a Map. It checks ancestors before insertion, synthesizes missing folders and fills their fields when explicit entries arrive. Folders sort first. Iterative preorder traversal creates a flat display order. Local literal search scans it backwards to include ancestors. Clearing search restores the expansion set. The dashboard renders one page of visible rows.
+
+Tree cache keys include repository ID, full name and case-sensitive branch. Results can be reused for two minutes, with FIFO eviction above three trees or 6,000 nodes combined. Refresh bypasses the cache. Editing or leaving cancels work. Clear drops both caches. The metadata and tree lifecycles are independent of analyzer progress.
+
+## Planned processing
+
 FastAPI independently serves project and health JSON. The diagram shows the proposed processing paths. Neither analyzer nor the AI layer exists today.
 
 ```mermaid
