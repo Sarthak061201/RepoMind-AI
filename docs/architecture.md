@@ -1,6 +1,10 @@
 # Architecture
 
-Phase 1 provides one React landing page, public configuration and shared TypeScript contracts. FastAPI independently serves project and health JSON. The diagram shows the proposed processing paths. Neither analyzer nor the AI layer exists today.
+The [Cloudflare Pages preview](https://repomind-ai.pages.dev/) serves the React workspace. In Phase 3 the dashboard uses [repositoryService](../frontend/src/services/github/repositoryService.ts) for explicit loads. The service validates input, deduplicates in-flight loads and maps untrusted JSON into live details. The [GitHub client](../frontend/src/services/github/githubClient.ts) uses native fetch for GET https://api.github.com/repos/{owner}/{repo} and translates HTTP failures into safe errors.
+
+A dashboard instance owns a case-insensitive, five-minute cache of up to 20 successful responses. Refresh bypasses it. Clearing or unmounting discards it. Editing, replacement, cancellation, timeout (15 seconds by default) and unmount abort active work. Aborted responses cannot publish results. A page-level retry deadline survives dashboard navigation without retaining repository identity.
+
+FastAPI independently serves project and health JSON. The diagram shows the proposed processing paths. Neither analyzer nor the AI layer exists today.
 
 ```mermaid
 flowchart TD

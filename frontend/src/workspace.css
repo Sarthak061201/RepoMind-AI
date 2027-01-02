@@ -282,3 +282,22 @@ body:has(.drawer[open]) { overflow: hidden; }
   .rows a > svg:last-child { grid-area: 1 / 3; align-self: center; }
   .settings label { display: flex; margin-right: 0; }
 }
+
+.repo button:disabled { cursor: wait; opacity: .7; }
+.repo .overview h2 { display: block; margin: 0 4px 0 0; }
+.overview .stats {
+  grid-template-columns: repeat(3, 1fr) 1.5fr;
+  margin: 20px 0;
+  padding: 16px 0;
+  border-block: 1px solid var(--color-line);
+}
+.stats dt { display: flex; gap: 7px; align-items: center; }
+.stats svg { flex: none; }
+.stats dd { font-size: 21px; letter-spacing: -.025em; }
+.overview .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 767px) {
+  .overview .stats, .overview .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats dt { min-height: 3em; align-items: flex-start; }
+  .stats dt svg { margin-top: 2px; }
+  .overview .button { flex: 1 1 165px; }
+}

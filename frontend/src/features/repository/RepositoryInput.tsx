@@ -1,23 +1,29 @@
-import { useRef, useState } from 'react'
-import { CircleAlert, CircleCheck, GitBranch, Link2, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { CircleAlert, CircleCheck, GitBranch, LoaderCircle, Link2, X } from 'lucide-react'
 import { repository } from '../../config/navigation'
-import { parseGitHubUrl } from '../../utils/githubUrl'
+import { createRepositoryService, type MetadataState } from '../../services/github/repositoryService'
+import { RepositoryOverview } from './RepositoryOverview'
 import { RepositoryPreview } from './RepositoryPreview'
 import folder from '../../folder.svg'
 
 export function RepositoryInput() {
   const field = useRef<HTMLInputElement>(null)
   const [value, setValue] = useState('')
-  const [result, setResult] = useState<ReturnType<typeof parseGitHubUrl> | null>(null)
+  const [validation, setValidation] = useState<string>()
+  const [state, setState] = useState<MetadataState>({ status: 'idle' })
+  const [service] = useState(() => createRepositoryService(setState))
+  useEffect(() => service.stop, [service])
+  const loading = state.status === 'loading'
 
   function edit(next: string) {
+    service.reset(!next)
     if (next.includes('@')) {
       setValue('')
-      setResult({ ok: false, error: 'Use a GitHub homepage URL without credentials or SSH syntax.' })
+      setValidation('Use a GitHub homepage URL without credentials or SSH syntax.')
       return
     }
     setValue(next)
-    setResult(null)
+    setValidation(undefined)
   }
 
   function fill(next: string) {
@@ -29,26 +35,28 @@ export function RepositoryInput() {
     <img alt="" src={folder} />
     <form noValidate onSubmit={event => {
       event.preventDefault()
-      const checked = parseGitHubUrl(value)
-      setResult(checked)
-      if (!checked.ok) field.current?.focus()
+      if (loading) return
+      const error = service.load(value)
+      setValidation(error)
+      if (error) field.current?.focus()
     }}>
-      <h2 id="repo-title"><GitBranch className="text-mint" size={22} />Analyze a GitHub repository</h2>
-      <p>Enter a public GitHub repository URL to prepare your workspace for code analysis.</p>
+      <h2 id="repo-title"><GitBranch className="text-mint" size={22} />Load a GitHub repository</h2>
+      <p>Submitting sends the owner and repository name to GitHub for public metadata.</p>
       <label htmlFor="repository-url">Repository URL</label>
       <div className="url-row">
         <div className="url-field">
           <Link2 size={18} />
           <input id="repository-url" ref={field} type="text" inputMode="url" autoComplete="off"
             autoCapitalize="none" spellCheck={false} placeholder="https://github.com/owner/repository"
-            value={value} aria-invalid={result?.ok === false} aria-describedby="url-feedback"
+            value={value} aria-invalid={!!validation} aria-describedby="url-feedback"
             onPaste={event => {
               event.preventDefault()
               const input = event.currentTarget
               const pasted = event.clipboardData.getData('text').trim()
               const next = value.slice(0, input.selectionStart ?? 0) + pasted + value.slice(input.selectionEnd ?? value.length)
               if (/[\r\n]/.test(next)) {
-                setResult({ ok: false, error: 'Paste a single GitHub repository URL.' })
+                service.reset()
+                setValidation('Paste a single GitHub repository URL.')
                 return
               }
               edit(next)
@@ -56,19 +64,43 @@ export function RepositoryInput() {
             onChange={event => edit(event.target.value)} />
           {value && <button type="button" className="icon-button" aria-label="Clear URL" onClick={() => fill('')}><X /></button>}
         </div>
-        <button className="button primary" type="submit">Check URL</button>
+        <button className="button primary" disabled={loading} type="submit">
+          {loading ? <><LoaderCircle size={16} className="animate-spin" />Loading...</> : 'Load Repository'}
+        </button>
       </div>
       <div id="url-feedback" role="status" aria-atomic="true">
-        {result && (result.ok
-          ? <p className="valid"><CircleCheck size={16} />Valid GitHub repository URL.</p>
-          : <p className="invalid"><CircleAlert size={16} />{result.error}</p>)}
+        {validation && <p className="invalid"><CircleAlert size={16} />{validation}</p>}
+        {loading && <p className="mt-3">Retrieving repository information from GitHub...</p>}
+        {state.status === 'cancelled' && <p className="mt-3">Request cancelled.</p>}
+        {state.status === 'success' && <>
+          <p className="valid"><CircleCheck size={16} />Repository loaded successfully</p>
+          <p className="text-[13px]">Repository information retrieved from GitHub. Source code analysis is coming in a future update.</p>
+        </>}
       </div>
-      {result?.ok
-        ? <p className="text-[13px]">Only the format was checked. Existence, visibility and access are unverified.</p>
-        : <div className="example">Try an example
-            <button type="button" onClick={() => fill(repository)}>{repository.slice('https://github.com/'.length)}</button>
-          </div>}
+      {loading && <button className="button mt-2" type="button" onClick={service.cancel}>Cancel</button>}
+      {state.status === 'error' && <div role="alert">
+        <p className="invalid">{state.error.message}</p>
+        {state.error.retryAt && <p>Retry after {new Date(state.error.retryAt).toLocaleString()}</p>}
+        <Retry key={state.error.retryAt} until={state.error.retryAt} onRetry={() => service.load(value, true)} />
+      </div>}
+      {(state.status === 'idle' || state.status === 'cancelled') &&
+        <div className="example">Try an example
+          <button type="button" onClick={() => fill(repository)}>{repository.slice('https://github.com/'.length)}</button>
+        </div>}
     </form>
-    {result?.ok && <RepositoryPreview identity={result.identity} onClear={() => fill('')} />}
+    {(loading || state.status === 'error') &&
+      <RepositoryPreview identity={state.identity} onClear={() => fill('')} />}
+    {state.status === 'success' && <RepositoryOverview details={state.details} limits={state.limits}
+      onRefresh={() => service.load(value, true)} onClear={() => fill('')} />}
   </section>
+}
+
+function Retry({ until, onRetry }: { until?: number; onRetry: () => void }) {
+  const [waiting, setWaiting] = useState(() => !!until && until > Date.now())
+  useEffect(() => {
+    if (!until) return
+    const timer = setTimeout(() => setWaiting(false), until - Date.now())
+    return () => clearTimeout(timer)
+  }, [until])
+  return <button type="button" className="button mt-2" disabled={waiting} onClick={onRetry}>Retry</button>
 }

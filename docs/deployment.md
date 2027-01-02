@@ -1,14 +1,8 @@
-# Public deployment proposal
+# Cloudflare Pages deployment
 
-No account, deployment, workflow or infrastructure has been created. Phase 2 proposes a preview. Phase 9 targets the usable non-LLM release.
+The [public preview](https://repomind-ai.pages.dev/) is live. Cloudflare Pages automatically builds main. Phase 2 is complete. Phase 3 metadata changes require the normal main branch deployment before they appear there. No Workers, Pages Functions or backend are needed.
 
-## Static hosting decision
-
-Prefer a static-only Cloudflare Pages project if free access remains available without payment details. The [official Pages limits](https://developers.cloudflare.com/pages/platform/limits/) list 500 builds per month, 20,000 site files and 25 MiB per asset on Free. These constrain deployed assets, separately from repositories fetched by visitors. Check [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) method-specific limits before choosing an upload method. No functions, paid upgrades, custom domain or paid APIs are required by this design.
-
-[GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) is another candidate for a public repository on GitHub Free. Its [usage limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) include a soft 100 GB monthly bandwidth limit and restrictions on SaaS hosting. Consider it only for a permitted portfolio preview after reviewing the intended use. A project subpath also requires a matching Vite base.
-
-Recheck terms, account eligibility, free quotas and card requirements before launch. No signup flow was tested. Reject trials or payment requirements. Keep local use available if no host qualifies.
+The repository contains no deployment headers file or HTML CSP. No hosting changes are required. If a CSP is introduced, allow https://api.github.com in connect-src. Test the dashboard with a valid public URL after deployment. Expect a single metadata GET on a cache miss and possibly a browser CORS preflight. Redirects are rejected.
 
 ## Build and review
 

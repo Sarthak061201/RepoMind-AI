@@ -26,3 +26,32 @@ export interface RepositoryFile {
   type: 'file' | 'directory'
   parentPath: string | null
 }
+
+/** Live public information, independent of any analyzed revision. */
+export interface GitHubRepositoryDetails {
+  id: number
+  owner: string
+  ownerUrl: string
+  name: string
+  fullName: string
+  url: string
+  description: string | null
+  defaultBranch: string | null
+  primaryLanguage: string | null
+  stars: number
+  forks: number
+  watchers: number | null
+  openIssuesAndPullRequests: number
+  sizeKB: number
+  license: string | null
+  visibility: 'public'
+  private: false
+  archived: boolean
+  disabled: boolean
+  fork: boolean
+  createdAt: string
+  updatedAt: string
+  pushedAt: string | null
+  topics: string[]
+  fetchedAt: string
+}

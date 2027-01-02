@@ -6,7 +6,7 @@ import { RepositoryInput } from '../features/repository/RepositoryInput'
 export default function DashboardPage() {
   return <>
     <h1>Repository Dashboard</h1>
-    <p className="intro">Explore source files, understand dependencies and assess the impact of code changes.</p>
+    <p className="intro">Review public GitHub repository details and activity.</p>
     <RepositoryInput />
     <div className="dashboard-grid">
       <section>
@@ -32,7 +32,7 @@ export default function DashboardPage() {
         <aside className="privacy">
           <LockKeyhole size={17} className="text-mint" />
           <div><h3>Browser privacy</h3>
-            <p>Browser mode is designed to process code on your device. Fetching repositories will still require requests to GitHub.</p>
+            <p>Metadata stays in memory while this dashboard is open. No source files are downloaded.</p>
           </div>
         </aside>
       </section>

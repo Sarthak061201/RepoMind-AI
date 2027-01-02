@@ -1,16 +1,16 @@
 # Development roadmap
 
-**Current milestone · Phase 2 IN PROGRESS.** The landing page and workspace run independently of the API.
+**Current milestone | Phase 3 IN PROGRESS**
 
-- Complete in Phase 2 — dashboard layout, sidebar navigation, responsive application shell, theme switching, settings, help, local GitHub URL checks, identity preview and reusable analysis progress UI.
-- Pending in Phase 2 — initial public preview deployment.
-- Pending in Phase 3 — actual repository retrieval.
+- Phase 2 is complete. The [public preview](https://repomind-ai.pages.dev/) is deployed on Cloudflare Pages.
+- Phase 3 public metadata retrieval is complete and verified in a local production build against GitHub. The dashboard supports refresh, cancellation, temporary caching, rate limits and error recovery.
+- File retrieval, filtering, size budgets, ingestion progress and all source analysis remain pending.
 
 | Phase | Status | Scope |
 | --- | --- | --- |
 | 1. Foundation | Complete | Monorepo, React landing page, FastAPI metadata and health, dual execution design, shared contracts, centralized settings and tests |
-| 2. Frontend experience | IN PROGRESS | Responsive dashboard, layout, navigation, URL input, progress UI and initial public preview |
-| 3. Repository ingestion | Planned | Verify repository access, retrieve public metadata and files, handle rate limits, filtering, size budgets, real progress, cancellation and errors |
+| 2. Frontend experience | Complete | Responsive dashboard, layout, navigation, URL input, progress UI and initial public preview |
+| 3. Repository ingestion | IN PROGRESS | Verify repository access, retrieve public metadata and files, handle rate limits, filtering, size budgets, real progress, cancellation and errors |
 | 4. Browser static analysis | Planned | Web Workers, Tree-sitter WASM, language detection, multilingual imports, functions, classes and unsupported-language fallback |
 | 5. Graph engine | Planned | Graph construction, dependency resolution, traversal, interactive visualization, node inspection, search, filters and export |
 | 6. Repository intelligence | Planned | Explorer, code viewer, statistics, change impact and what-if analysis |
