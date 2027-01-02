@@ -1,3 +1,4 @@
+import type { Dependency } from '../types/dependencies'
 import { zipLimits } from '../services/ingestion/ingestionLimits.ts'
 import { zipProvider, ZipError } from '../services/ingestion/zipProvider.ts'
 import { planRepository } from '../services/ingestion/plan.ts'
@@ -31,6 +32,7 @@ interface Workspace {
   page: number
   notice: string
   reveal?: { path: string }
+  jump?: { id: string; jobId: number }
 }
 
 function emptySnapshot(): Pick<Workspace, 'source' | 'tabs' | 'expanded' | 'query' | 'page' | 'notice' | 'reveal'> {
@@ -79,7 +81,7 @@ export function createWorkspace() {
     sources = tree.tree && state.metadata.status === 'success'
       ? createSourceService(state.metadata.details, tree.tree, receive, limits => update({ tree: { ...state.tree, limits } }))
       : undefined
-    update({ tree, ...emptySnapshot() })
+    update({ tree, jump: undefined, ...emptySnapshot() })
   })
   const metadata = createRepositoryService(next => {
     trees.reset()
@@ -142,7 +144,7 @@ export function createWorkspace() {
       update({ notice: 'Ten files are open. Close a tab before opening another file.' })
       return
     }
-    update({ notice: '' })
+    update({ notice: '', jump: state.source.status === 'expired' && state.source.node === node ? state.jump : undefined })
     return sources?.select(node, cacheOnly && !node.local)
   }
 
@@ -181,6 +183,18 @@ export function createWorkspace() {
     subscribe(listener: () => void) {
       listeners.add(listener)
       return () => { listeners.delete(listener) }
+    },
+    openDependency(item: Dependency, target = false) {
+      const run = analysis.snapshot()
+      const tree = state.tree.tree
+      if (!tree || !run || !run.dependencies.items.includes(item) ||
+          item.repositoryId !== tree.repositoryId || item.treeSha !== tree.treeSha) return false
+      const node = tree.nodes.find(n => n.path === (target ? item.target : item.path))
+      if (!node || (!target && node.sha !== item.blobSha)) return false
+      void select(node, true)
+      if (state.source.node !== node) return false
+      if (!target) update({ jump: { jobId: run.jobId, id: item.id } })
+      return true
     },
     analysis, choose, loadZip, cancelImport,
     switchMode(mode: Workspace['mode']) {

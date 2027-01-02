@@ -8,7 +8,7 @@
 - Phase 3 on-demand Git blob retrieval, eligibility filtering, bounded source caching and plain-text preview are complete. Four selected RepoMind-AI files were verified in a local production build.
 - The dedicated read-only File Explorer, shared workspace, syntax highlighting, tabs and in-file navigation are implemented.
 - Phase 3 browser ingestion is complete for the agreed access, discovery, filtering, size limits, quota handling, real progress, cancellation and error reporting scope. [Repository and folder processing](repository-ingestion.md) supports authorized public GitHub sources and browser-local ZIP files. Coverage can be partial even when a job completes.
-- Phase 4 IN PROGRESS. [Browser source statistics](analysis-pipeline.md) include bounded worker processing, cancellation and known eligible file coverage. Initial [Tree-sitter WASM integration](tree-sitter.md) is complete for Python, JavaScript, TypeScript and TSX in local production preview. Bounded previews, syntax diagnostics, separate coverage and editor navigation are verified. [Named symbol extraction](symbol-extraction.md), active-file outlines, analyzed-symbol search and source navigation are verified in local production preview. Import extraction, dependency resolution and graphs remain pending.
+- Phase 4 IN PROGRESS. [Browser source statistics](analysis-pipeline.md) include bounded worker processing, cancellation and known eligible file coverage. Initial [Tree-sitter WASM integration](tree-sitter.md) is complete for Python, JavaScript, TypeScript and TSX in local production preview. Bounded previews, syntax diagnostics, separate coverage and editor navigation are verified. [Named symbol extraction](symbol-extraction.md), active-file outlines, analyzed-symbol search and source navigation are verified in local production preview. [Import extraction and cross-file resolution](dependency-analysis.md) are implemented and verified in local production preview for GitHub and ZIP workspaces. The dashboard and explorer show observed dependencies in both directions. Graphs remain planned.
 
 | Phase | Status | Scope |
 | --- | --- | --- |
@@ -16,7 +16,7 @@
 | 2. Frontend experience | Complete | Responsive dashboard, layout, navigation, URL input, progress UI and initial public preview |
 | 3. Repository ingestion | Complete | Verify repository access, retrieve public metadata and files, handle rate limits, filtering, size budgets, real progress, cancellation and errors |
 | 4. Browser static analysis | IN PROGRESS | Web Workers, Tree-sitter WASM, language detection, multilingual imports, functions, classes and unsupported-language fallback |
-| 5. Graph engine | Planned | Graph construction, dependency resolution, traversal, interactive visualization, node inspection, search, filters and export |
+| 5. Graph engine | Planned | Graph construction from resolved links, traversal, interactive visualization, node inspection, search, filters and export |
 | 6. Repository intelligence | Planned | Analysis-backed explorer features, statistics, change impact and what-if analysis |
 | 7. Local backend capabilities | Planned | Authorized repository import, safe ZIP handling, SQLite, Python analysis, NetworkX and deletion |
 | 8. Security and privacy | Planned | Existing authorized alerts, privacy controls, retention settings, audit logging and responsible AI infrastructure |

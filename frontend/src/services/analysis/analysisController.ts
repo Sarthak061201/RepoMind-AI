@@ -1,3 +1,4 @@
+import { dependencyCollector, buildDependencyIndex } from './dependencies/index.ts'
 import { ingestionLimits as cap } from '../ingestion/ingestionLimits.ts'
 import { planRepository, type Reference } from '../ingestion/plan.ts'
 import { GitHubError, analysisCapacity } from '../github/githubClient.ts'
@@ -59,6 +60,7 @@ export function createAnalysisController(factory = createWorker, timeout = 30_00
     const warnings: AnalysisWarning[] = prior?.warnings.filter(w => w.code === 'preview') ?? []
     let worker: Worker | undefined
     let timer: ReturnType<typeof setTimeout> | undefined
+    const collect = dependencyCollector(tree, files)
     const retention = resultBudget(files)
     function warn(warning: AnalysisWarning) {
       if (warnings.length < cap.warnings) warnings.push(warning)
@@ -84,7 +86,7 @@ export function createAnalysisController(factory = createWorker, timeout = 30_00
         ...identity, status, startedAt, completedAt: stopped ? Date.now() : undefined,
         durationMs: performance.now() - startTime, currentPath: current?.path,
         eligibleTreeFiles, queuedFiles, processedFiles: files.length, skippedFiles, failedFiles,
-        index: buildIndex(files),
+        index: buildIndex(files), dependencies: buildDependencyIndex(files),
         syntax: parsingSummary(supported, loaded, files),
         partial: tree.partial || files.length < eligibleTreeFiles,
         files: files.slice(), warnings: warnings.slice(), ...summarize(files),
@@ -198,6 +200,7 @@ export function createAnalysisController(factory = createWorker, timeout = 30_00
         } else {
           const result: FileStatistics = {
             path, extension, inferredLanguage, blobSha: current.blobSha, ingestion: 'retrieved',
+            dependencies: collect(path, current.blobSha, data.parsing, data.imports),
             statistics: 'completed', parsing: data.parsing, symbols: data.symbols, ...data.metrics,
           }
           if (retention.retain(result) && !warnings.some(w => w.code === 'preview')) {

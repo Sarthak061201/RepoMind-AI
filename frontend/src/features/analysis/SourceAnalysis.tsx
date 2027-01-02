@@ -5,6 +5,7 @@ import type { SourceRun } from '../../types/analysis'
 import { summarizeEligibility } from '../../utils/fileEligibility'
 import { formatSize } from '../../utils/repositoryFormat'
 import { useRepositoryWorkspace } from '../../workspace/RepositoryWorkspaceProvider'
+import { Dependencies } from './Dependencies'
 import { Estimate } from '../ingestion/Estimate'
 import { sharedLimits } from '../../services/github/githubClient'
 import { TreeAction } from '../repository/RepositoryTree'
@@ -115,7 +116,9 @@ export function SourceAnalysis({ compact = false }: { compact?: boolean }) {
           <span>{run.skippedFiles} skipped</span><span>{run.failedFiles} failed</span>
           {active ? <Elapsed start={run.startedAt} /> : <span>{run.durationMs.toFixed(1)} ms duration</span>}
         </div>
-        {!active && <><Summary run={run} /><SymbolSummary run={run} /><SyntaxSummary run={run} /></>}
+        {!active && <Summary run={run} />}
+        <Dependencies key={run.jobId} run={run} />
+        {!active && <><SymbolSummary run={run} /><SyntaxSummary run={run} /></>}
         {!!run.warnings.length && <details><summary>Processing warnings · Showing {run.warnings.length}</summary>{run.warnings.map((warning, i) => <p className="break-all" key={i}>
           <strong>{warning.filePath}</strong> {warning.message}
         </p>)}</details>}

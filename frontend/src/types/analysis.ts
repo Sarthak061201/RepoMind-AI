@@ -1,5 +1,6 @@
 import type { FileSymbolResult, WorkspaceSymbolIndex } from './symbols'
 import type { FileParsingResult, ParsingSummary } from './parsing'
+import type { DependencyIndex, FileDependencies } from './dependencies'
 import type { DependencyGraph } from './graph'
 import type { RepositoryFile, RepositoryMetadata } from './repository'
 
@@ -52,6 +53,7 @@ export interface FileStatistics extends Measurements {
   blobSha: string | null
   parsing: FileParsingResult
   symbols: FileSymbolResult
+  dependencies: FileDependencies
   path: string
   extension: string | null
   inferredLanguage: string | null
@@ -65,6 +67,7 @@ export interface SourceRun extends JobIdentity {
   currentPath?: string
   syntax: ParsingSummary
   index: WorkspaceSymbolIndex
+  dependencies: DependencyIndex
   eligibleTreeFiles: number
   scope?: string
   phase: 'retrieving' | 'processing'

@@ -11,6 +11,7 @@ import { tabLabel } from '../workspace/workspace'
 import { RepositoryTree, TreeFiles, TreeStats } from '../features/repository/RepositoryTree'
 import { SourcePreview, SourceSummary } from '../features/repository/SourcePreview'
 import { SourceAnalysis } from '../features/analysis/SourceAnalysis'
+import { FileDependencies } from '../features/analysis/Dependencies'
 import { SymbolBrowser } from '../features/analysis/SymbolBrowser'
 import type { CodeSymbol } from '../types/symbols'
 import './explorer.css'
@@ -82,14 +83,15 @@ function Breadcrumbs({ path, reveal }: { path: string; reveal: (path: string) =>
 }
 
 export default function ExplorerPage({ preferences }: { preferences: PreferenceControls }) {
-  const { metadata, tree: state, actions, source, notice, tabs } = useRepositoryWorkspace()
+  const { metadata, tree: state, actions, source, notice, tabs, jump } = useRepositoryWorkspace()
   const { tree } = state
   const quota = useSyncExternalStore(subscribeLimits, sharedLimits)
-  const [panel, setPanel] = useState(location.hash === '#symbols' ? 'Symbols' : 'Files')
+  const [panel, setPanel] = useState(location.hash === '#dependencies' ? 'Dependencies' : location.hash === '#symbols' ? 'Symbols' : 'Files')
   const [reading, setReading] = useState(!!source.node && panel !== 'Symbols')
   const [target, setTarget] = useState<{ jobId: number; id: string }>()
   const run = useSyncExternalStore(actions.analysis.subscribe,
-    () => panel === 'Files' && !target ? undefined : actions.analysis.snapshot())
+    () => panel === 'Files' && !target && !jump ? undefined : actions.analysis.snapshot())
+  const occurrence = jump && run?.jobId === jump.jobId ? run.dependencies.items.find(item => item.id === jump.id) : undefined
   const selected = target && target.jobId === run?.jobId ? run.index.items.find(item => item.id === target.id) : undefined
   useLayoutEffect(() => {
     if (target && (!selected || selected.path !== source.node?.path)) setTarget(undefined)
@@ -162,7 +164,7 @@ export default function ExplorerPage({ preferences }: { preferences: PreferenceC
     <div className="explorer-body" ref={layout} style={{ gridTemplateColumns: width + 'px 6px minmax(0, 1fr)' }}>
       <aside className="file-panel">
         <div className="explorer-panels" role="group" aria-label="Explorer panels">
-          {['Files', 'Outline', 'Symbols'].map(name => <button key={name} aria-pressed={panel === name}
+          {['Files', 'Outline', 'Symbols', 'Dependencies'].map(name => <button key={name} aria-pressed={panel === name}
             onClick={() => setPanel(name)}>{name}</button>)}
         </div>
         {panel === 'Files' ? <>
@@ -180,7 +182,13 @@ export default function ExplorerPage({ preferences }: { preferences: PreferenceC
             <TreeStats tree={tree} />
             <SourceSummary tree={tree} state={source} />
           </details>
-        </> : <SymbolBrowser key={panel + (panel === 'Outline' ? source.node?.path : '') + run?.jobId}
+        </> : panel === 'Dependencies' ? <FileDependencies key={JSON.stringify([source.node?.path, run?.jobId])}
+          run={run} path={source.node?.path} open={(item, target) => {
+            if (actions.openDependency(item, target)) {
+              setTarget(undefined)
+              setReading(true)
+            }
+          }} /> : <SymbolBrowser key={panel + (panel === 'Outline' ? source.node?.path : '') + run?.jobId}
           run={run} path={source.node?.path} blobSha={source.node?.sha} outline={panel === 'Outline'}
           selected={selected?.id} navigate={navigate} />}
       </aside>
@@ -209,7 +217,7 @@ export default function ExplorerPage({ preferences }: { preferences: PreferenceC
         {source.status === 'success' ? <>
           <Breadcrumbs key={source.node.path} path={source.node.path} reveal={reveal} />
           <Suspense fallback={<p role="status">Opening viewer...</p>}>
-            <CodeViewer target={selected} request={target} key={source.node.path} source={source} preferences={preferences}
+            <CodeViewer target={selected} occurrence={occurrence} request={target ?? jump} key={source.node.path} source={source} preferences={preferences}
               expanded={focused} expand={() => { setReading(true); setExpanded(!focused) }} />
           </Suspense>
         </> : source.node ? <SourcePreview state={source} onClose={actions.dismiss} onCancel={actions.cancel}

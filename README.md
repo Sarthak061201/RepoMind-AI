@@ -8,7 +8,7 @@ RepoMind AI is a local-first repository intelligence project. When imports span 
 
 The [public preview](https://repomind-ai.pages.dev/) is deployed on Cloudflare Pages from main. Phase 2 is complete. Phase 3 browser ingestion is implemented. Phase 4 browser analysis is in progress. This checkout includes a read-only File Explorer and local source statistics. Changes reach the site through the existing deployment pipeline once merged.
 
-Select **Open Workspace** to get started. Browser mode requires no installation, login, token or FastAPI server. Source preview, statistics, syntax inspection and named symbol search are available. Dependency analysis is planned.
+Select **Open Workspace** to get started. Browser mode requires no installation, login, token or FastAPI server. Source preview, statistics, syntax inspection and named symbol search are available. After analysis, search [Dependencies](docs/dependency-analysis.md) for imports, filter by resolution status and select a source line to inspect it. Use **Imported by** in File Explorer to see observed references. External candidates are unverified and coverage depends on the files scanned.
 
 | Route | Available today |
 | --- | --- |

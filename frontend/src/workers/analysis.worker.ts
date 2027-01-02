@@ -1,3 +1,5 @@
+import type { Extraction } from '../types/dependencies'
+import { extractImports } from '../services/analysis/dependencies/extract.ts'
 import { extractSymbols, newBudget } from '../services/analysis/symbols/symbolExtractor.ts'
 import type { FileSymbolResult } from '../types/symbols'
 import { measure } from '../services/analysis/sourceStatistics.ts'
@@ -24,12 +26,15 @@ async function processFile(data: unknown): Promise<Reply> {
     const metrics = measure(data.content)
     if (metrics.sizeBytes > sourceLimit) return { ...ticket, type: 'FILE_FAILED' }
     const language = languageFor(path)
+    let imports: Extraction = { status: language ? 'skipped' : 'unsupported', items: [], durationMs: 0 }
     let symbols: FileSymbolResult = { status: language ? 'skipped' : 'unsupported' }
     const parsing = language ? await manager.parse(language, data.content, tree => {
       try { symbols = extractSymbols(tree, language, ticket, budget) }
       catch { symbols = { status: 'failed' } }
+      try { imports = extractImports(tree, language) }
+      catch { imports = { status: 'failed', items: [], durationMs: 0 } }
     }) : { status: 'unsupported' as const }
-    return { ...ticket, type: 'FILE_COMPLETED', metrics, parsing, symbols }
+    return { ...ticket, type: 'FILE_COMPLETED', metrics, parsing, symbols, imports }
   } catch {
     return { ...ticket, type: 'FILE_FAILED' }
   } finally {

@@ -47,4 +47,4 @@ Navigation preserves jobs. Changing or clearing the repository, replacing the sn
 
 ## Scope
 
-The same worker now runs [Tree-sitter syntax processing](tree-sitter.md) after measurement for supported files. It loads only the required grammars and publishes bounded metrics, diagnostics and named-node previews. No syntax parser is needed for unsupported formats. [Named symbols](symbol-extraction.md) come from the same live tree after syntax inspection. The worker releases its symbol cursor and then deletes the tree. Failed extraction preserves the syntax summary and source measurements. Dependency analysis remains open.
+The same worker now runs [Tree-sitter syntax processing](tree-sitter.md) after measurement for supported files. It loads only the required grammars and publishes bounded metrics, diagnostics and named-node previews. No syntax parser is needed for unsupported formats. [Named symbols](symbol-extraction.md) come from the same live tree after syntax inspection. The worker releases its symbol cursor and extracts [imports](dependency-analysis.md) before deleting the tree. Failed extraction preserves the syntax summary and source measurements.

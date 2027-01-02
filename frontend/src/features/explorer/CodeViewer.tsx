@@ -12,10 +12,12 @@ import { editorLanguage, loadLanguage } from './languages'
 import { SyntaxStructure } from '../analysis/SyntaxStructure'
 import type { CodeSymbol } from '../../types/symbols'
 import { sameFile } from '../../services/analysis/symbols/symbolIndex'
+import type { Dependency } from '../../types/dependencies'
 import type { SourceRange } from '../../types/parsing'
 import { findPanel } from './findPanel'
 
 interface Props {
+  occurrence?: Dependency
   target?: CodeSymbol
   request?: { jobId: number; id: string }
   source: Extract<SourceState, { status: 'success' }>
@@ -28,7 +30,7 @@ const wrap = new Compartment()
 const highlight = new Compartment()
 const grammar = new Compartment()
 
-export default function CodeViewer({ target, request, source, preferences, expanded, expand }: Props) {
+export default function CodeViewer({ occurrence, target, request, source, preferences, expanded, expand }: Props) {
   const { actions } = useRepositoryWorkspace()
   const { file, node, cached } = source
   const { fontSize, wordWrap } = preferences.editor
@@ -124,10 +126,11 @@ export default function CodeViewer({ target, request, source, preferences, expan
 
   useLayoutEffect(() => {
     const doc = editor.current?.state.doc
+    if (occurrence && !target && sameFile(occurrence, file)) return reveal(occurrence.range)
     if (!target || !doc || !sameFile(target, file)) return
     const { from, to } = target.nameRange
     if (from >= 0 && to <= doc.length && doc.sliceString(from, to) === target.name) reveal(target.nameRange)
-  }, [target, request, file])
+  }, [occurrence, target, request, file])
 
   function go(value: string) {
     const view = editor.current
